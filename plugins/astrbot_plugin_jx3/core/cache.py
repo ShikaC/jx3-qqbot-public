@@ -32,24 +32,21 @@ API_ENDPOINTS: tuple[str, ...] = (
     "/card/random",
     "/card/record",
     "/card/records",
-    "/castle/status",
     "/chat/records",
     "/chitu/records",
     "/chitu/week/records",
-    "/duowan/statistics",
+    "/choice/answer",
+    "/choice/drink",
+    "/choice/food",
     "/event/collect",
-    "/event/missing",
     "/event/recent",
     "/event/records",
     "/event/statistics",
     "/exam/search",
-    "/fenxian/records",
     "/firework/records",
     "/food/list",
     "/fraud/detail",
     "/home/flower",
-    "/home/furniture",
-    "/home/travel",
     "/mech/decrypt",
     "/mentor/search",
     "/monster/records",
@@ -59,39 +56,42 @@ API_ENDPOINTS: tuple[str, ...] = (
     "/raid/records",
     "/ranch/chat",
     "/ranch/records",
-    "/rank/arena",
-    "/rank/championship",
-    "/rank/constable",
-    "/rank/outlaw",
-    "/rank/statistics",
+    "/rank/battle",
+    "/rank/castle",
+    "/rank/contest",
+    "/rank/guild",
+    "/rank/jianghu",
+    "/rank/ladder",
+    "/rank/records",
     "/rank/trials",
     "/rank/wanted",
     "/recruit/search",
     "/reward/statistics",
     "/role/achievement",
     "/role/detail",
+    "/role/online/status",
     "/sand/records",
-    "/saohua/answer",
     "/saohua/content",
     "/saohua/context",
-    "/saohua/drink",
-    "/saohua/eat",
     "/saohua/random",
     "/saohua/zhanan",
     "/school/matrix",
     "/school/seniority",
     "/school/skills",
     "/school/talent",
+    "/server/search",
     "/server/status/check",
+    "/share/stay",
     "/skill/rework",
     "/steed/records",
-    "/tieba/item/records",
+    "/tieba/item/sales",
     "/tieba/random",
     "/trade/demon",
     "/trade/manufacture",
     "/trade/records",
     "/trade/wanbaolou",
-    "/tuilan/achievement",
+    "/trial/bosses",
+    "/voice/channels",
     "/wicked/records",
 )
 
@@ -115,11 +115,11 @@ class CacheService:
     _NO_CACHE_API_DEFAULTS = frozenset(
         {
             "/card/random",
-            "/saohua/answer",
+            "/choice/answer",
+            "/choice/drink",
+            "/choice/food",
             "/saohua/content",
             "/saohua/context",
-            "/saohua/drink",
-            "/saohua/eat",
             "/saohua/random",
             "/saohua/zhanan",
             "/tieba/random",
@@ -246,24 +246,59 @@ class CacheService:
         await self._sqlite.execute(
             "CREATE INDEX IF NOT EXISTS idx_image_cache_name ON image_render_cache(cache_name)"
         )
-        # Preserve endpoint-specific TTLs without reusing the retired API's payloads.
+        # Preserve endpoint-specific TTLs without reusing retired API payloads.
+        endpoint_migrations = (
+            ("/card/record", "/card/cached"),
+            ("/rank/ladder", "/rank/arena"),
+            ("/rank/contest", "/rank/championship"),
+            ("/rank/records", "/rank/statistics"),
+            ("/rank/jianghu", "/rank/constable"),
+            ("/rank/jianghu", "/rank/outlaw"),
+            ("/voice/channels", "/duowan/statistics"),
+            ("/choice/answer", "/saohua/answer"),
+            ("/choice/drink", "/saohua/drink"),
+            ("/choice/food", "/saohua/eat"),
+            ("/role/achievement", "/tuilan/achievement"),
+            ("/tieba/item/sales", "/tieba/item/records"),
+        )
+        retired_endpoints = {
+            "/card/cached",
+            "/castle/status",
+            "/event/missing",
+            "/fenxian/records",
+            "/home/furniture",
+            "/home/travel",
+            "/rank/arena",
+            "/rank/championship",
+            "/rank/constable",
+            "/rank/outlaw",
+            "/rank/statistics",
+            "/duowan/statistics",
+            "/saohua/answer",
+            "/saohua/drink",
+            "/saohua/eat",
+            "/tieba/item/records",
+            "/tuilan/achievement",
+        }
         async with self._sqlite.transaction():
-            await self._sqlite.execute(
-                """
-                INSERT OR IGNORE INTO cache_settings(cache_type, cache_name, ttl_seconds)
-                SELECT cache_type, ?, ttl_seconds FROM cache_settings
-                WHERE cache_type='api' AND cache_name=?
-                """,
-                ("/card/record", "/card/cached"),
-            )
-            await self._sqlite.delete(
-                "cache_settings",
-                "cache_type='api' AND cache_name=?",
-                ("/card/cached",),
-            )
-            await self._sqlite.delete(
-                "api_response_cache", "endpoint=?", ("/card/cached",)
-            )
+            for new_endpoint, old_endpoint in endpoint_migrations:
+                await self._sqlite.execute(
+                    """
+                    INSERT OR IGNORE INTO cache_settings(cache_type, cache_name, ttl_seconds)
+                    SELECT cache_type, ?, ttl_seconds FROM cache_settings
+                    WHERE cache_type='api' AND cache_name=?
+                    """,
+                    (new_endpoint, old_endpoint),
+                )
+            for old_endpoint in retired_endpoints:
+                await self._sqlite.delete(
+                    "cache_settings",
+                    "cache_type='api' AND cache_name=?",
+                    (old_endpoint,),
+                )
+                await self._sqlite.delete(
+                    "api_response_cache", "endpoint=?", (old_endpoint,)
+                )
         await self._load_settings()
         await self._load_limits()
         async with self._api_storage_lock:

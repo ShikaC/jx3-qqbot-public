@@ -6,7 +6,7 @@
 
 - [ ] `README.md` 里的仓库地址和所有者已经是实际地址
 - [ ] 根 `LICENSE`、插件 `LICENSE`、`THIRD_PARTY_NOTICES.md` 都在
-- [ ] `plugins/astrbot_plugin_jx3/` 与上游 `v3.5.5@85c4752` 一致
+- [ ] `plugins/astrbot_plugin_jx3/` 版本为 `v3.6.4`，并与本轮 JX3API 接口同步结果一致
 - [ ] 文档中没有真实 Key、QQ 号、群号或本机绝对路径
 
 ## 2. 隐私与产物
@@ -27,7 +27,7 @@ git log --all --format='%H %an <%ae>'
 - [ ] 在 `plugins/astrbot_plugin_jx3/` 下运行 `py -3.12 -m unittest discover -s tests -v`
 - [ ] 在 `plugins/astrbot_plugin_jx3/` 下运行 `node --test tests/test_features_webui.js`
 - [ ] 在干净 Windows 环境运行 `install.cmd`，或至少运行：`powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -CheckOnly`
-- [ ] 安装时从 `qsc20001102/astrbot_plugin_jx3` 的固定提交 `85c4752` 下载上游 v3.5.5
+- [ ] 安装时从仓库内 `plugins/astrbot_plugin_jx3/` 复制 v3.6.4 快照，不联网下载旧提交
 - [ ] 功能开关默认全部开启，逐条关闭后对应指令不再注册
 - [ ] 重新运行配置脚本后，已有 `features` 功能开关配置仍然保留
 - [ ] 安装脚本会校验 NapCat v4.18.42 的 SHA-256，并校验 Python 安装器的数字签名

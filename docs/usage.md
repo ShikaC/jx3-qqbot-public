@@ -2,10 +2,9 @@
 
 本文档面向第一次接触 QQ 机器人的用户。安装步骤见根目录 `README.md`。
 
-本项目安装
+本项目从仓库内快照安装
 [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3)
-的 v3.5.5，并固定到提交 `85c4752`。逐条功能开关已合并到上游，原作者信息与
-AGPL-3.0 许可证均保留。
+的 v3.6.4。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
 
 ## 1. 安装后发生了什么
 
@@ -143,4 +142,4 @@ AI 是否回话由 AstrBot 的唤醒规则决定。如果觉得频繁，可以�
 powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-plugin.ps1
 ```
 
-该脚本会恢复上游 v3.5.5（提交 `85c4752`），不会清除已有的功能开关配置。
+该脚本会重新安装仓库内 v3.6.4 快照，不会清除已有的功能开关配置。

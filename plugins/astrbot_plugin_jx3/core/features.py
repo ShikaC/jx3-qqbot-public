@@ -107,7 +107,7 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "activity_calendar": {
         "section": "activity",
         "name": "日历与首领",
-        "description": "活动日历、地图活动、世界首领与阵营事件。",
+        "description": "活动日历、地图活动与声望日常。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -128,7 +128,7 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "ranking_general": {
         "section": "ranking",
         "name": "综合榜单",
-        "description": "武林争霸、捕快、江湖浪客、决斗与帮会阵营榜单。",
+        "description": "武林争霸、悬赏、决斗、个人、据点与绝境战场榜单。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -156,7 +156,7 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "role_profile": {
         "section": "role",
         "name": "角色资料",
-        "description": "角色详情、成就、属性面板与装备记录。",
+        "description": "角色详情、在线状态、属性面板与装备记录。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -170,14 +170,14 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "role_event": {
         "section": "role",
         "name": "奇遇相关",
-        "description": "角色奇遇、未触发、汇总、近期、统计与攻略。",
+        "description": "角色奇遇、汇总、近期、统计与攻略。",
         "cost": "含 JX3BOX 攻略",
         "default": True,
     },
     "role_baizhan": {
         "section": "role",
         "name": "百战记录",
-        "description": "角色百战精耐与每周百战首领。",
+        "description": "角色百战精耐、蹲宠与每周百战首领。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -198,7 +198,7 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "community_home": {
         "section": "community",
         "name": "家园与师徒",
-        "description": "家园鲜花、装饰、器物，以及拜师和收徒。",
+        "description": "家园鲜花，以及拜师和收徒。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -233,7 +233,7 @@ FEATURE_INFO: dict[str, dict[str, Any]] = {
     "dungeon": {
         "section": "dungeon",
         "name": "副本秘境",
-        "description": "秘境方位解密与物品掉落统计。",
+        "description": "秘境方位解密、物品掉落与秒伤参考。",
         "cost": "消耗 JX3API 次数",
         "default": True,
     },
@@ -270,8 +270,6 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
             "披风会",
             "云从社",
             "楚天社",
-            "关隘",
-            "阵营奉献",
         }
     ),
     "activity_field": frozenset(
@@ -299,7 +297,9 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
             "决斗挑战",
             "帮会排行",
             "阵营排行",
-            "其他排行",
+            "个人排行",
+            "据点贡献",
+            "绝境战场",
         }
     ),
     "ranking_history": frozenset(
@@ -330,7 +330,7 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
     "role_profile": frozenset(
         {
             "角色",
-            "成就",
+            "在线",
             "属性",
             "装备",
         }
@@ -346,7 +346,6 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
         {
             "奇遇",
             "查询",
-            "未出",
             "汇总",
             "近期",
             "统计",
@@ -357,6 +356,7 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
         {
             "精耐",
             "百战",
+            "蹲宠",
         }
     ),
     "role_kungfu": frozenset(
@@ -379,8 +379,6 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
     "community_home": frozenset(
         {
             "花价",
-            "装饰",
-            "器物",
             "拜师",
             "收徒",
         }
@@ -426,6 +424,7 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
         {
             "解密",
             "掉落",
+            "秒伤",
         }
     ),
     "local_team_signup": frozenset(
@@ -433,7 +432,6 @@ FEATURE_COMMANDS: dict[str, frozenset[str]] = {
             "开团",
             "打开报名",
             "关闭报名",
-            "关闭报警",
             "报名",
             "取消报名",
             "查看团队",
