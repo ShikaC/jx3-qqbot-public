@@ -61,13 +61,9 @@
       "activity_calendar": {
         "description": "活动情报 · 日历与首领",
         "type": "object",
-        "hint": "活动日历、地图活动、世界首领与阵营事件。 消耗 JX3API 次数。",
+        "hint": "活动日历、地图活动与声望日常。 消耗 JX3API 次数。",
         "items": {
           "云从社": {
-            "type": "bool",
-            "default": true
-          },
-          "关隘": {
             "type": "bool",
             "default": true
           },
@@ -88,10 +84,6 @@
             "default": true
           },
           "穹野卫": {
-            "type": "bool",
-            "default": true
-          },
-          "阵营奉献": {
             "type": "bool",
             "default": true
           }
@@ -150,9 +142,9 @@
       "ranking_general": {
         "description": "排行榜单 · 综合榜单",
         "type": "object",
-        "hint": "武林争霸、捕快、江湖浪客、决斗与帮会阵营榜单。 消耗 JX3API 次数。",
+        "hint": "武林争霸、悬赏、决斗、个人、据点与绝境战场榜单。 消耗 JX3API 次数。",
         "items": {
-          "其他排行": {
+          "个人排行": {
             "type": "bool",
             "default": true
           },
@@ -168,11 +160,19 @@
             "type": "bool",
             "default": true
           },
+          "据点贡献": {
+            "type": "bool",
+            "default": true
+          },
           "武林争霸": {
             "type": "bool",
             "default": true
           },
           "江湖浪客": {
+            "type": "bool",
+            "default": true
+          },
+          "绝境战场": {
             "type": "bool",
             "default": true
           },
@@ -258,13 +258,13 @@
       "role_profile": {
         "description": "角色查询 · 角色资料",
         "type": "object",
-        "hint": "角色详情、成就、属性面板与装备记录。 消耗 JX3API 次数。",
+        "hint": "角色详情、在线状态、属性面板与装备记录。 消耗 JX3API 次数。",
         "items": {
-          "属性": {
+          "在线": {
             "type": "bool",
             "default": true
           },
-          "成就": {
+          "属性": {
             "type": "bool",
             "default": true
           },
@@ -300,17 +300,13 @@
       "role_event": {
         "description": "角色查询 · 奇遇相关",
         "type": "object",
-        "hint": "角色奇遇、未触发、汇总、近期、统计与攻略。 含 JX3BOX 攻略。",
+        "hint": "角色奇遇、汇总、近期、统计与攻略。 含 JX3BOX 攻略。",
         "items": {
           "奇遇": {
             "type": "bool",
             "default": true
           },
           "攻略": {
-            "type": "bool",
-            "default": true
-          },
-          "未出": {
             "type": "bool",
             "default": true
           },
@@ -335,13 +331,17 @@
       "role_baizhan": {
         "description": "角色查询 · 百战记录",
         "type": "object",
-        "hint": "角色百战精耐与每周百战首领。 消耗 JX3API 次数。",
+        "hint": "角色百战精耐、蹲宠与每周百战首领。 消耗 JX3API 次数。",
         "items": {
           "百战": {
             "type": "bool",
             "default": true
           },
           "精耐": {
+            "type": "bool",
+            "default": true
+          },
+          "蹲宠": {
             "type": "bool",
             "default": true
           }
@@ -400,12 +400,8 @@
       "community_home": {
         "description": "游戏社区 · 家园与师徒",
         "type": "object",
-        "hint": "家园鲜花、装饰、器物，以及拜师和收徒。 消耗 JX3API 次数。",
+        "hint": "家园鲜花，以及拜师和收徒。 消耗 JX3API 次数。",
         "items": {
-          "器物": {
-            "type": "bool",
-            "default": true
-          },
           "拜师": {
             "type": "bool",
             "default": true
@@ -415,10 +411,6 @@
             "default": true
           },
           "花价": {
-            "type": "bool",
-            "default": true
-          },
-          "装饰": {
             "type": "bool",
             "default": true
           }
@@ -539,9 +531,13 @@
       "dungeon": {
         "description": "副本秘境 · 副本秘境",
         "type": "object",
-        "hint": "秘境方位解密与物品掉落统计。 消耗 JX3API 次数。",
+        "hint": "秘境方位解密、物品掉落与秒伤参考。 消耗 JX3API 次数。",
         "items": {
           "掉落": {
+            "type": "bool",
+            "default": true
+          },
+          "秒伤": {
             "type": "bool",
             "default": true
           },
@@ -565,10 +561,6 @@
             "default": true
           },
           "关闭报名": {
-            "type": "bool",
-            "default": true
-          },
-          "关闭报警": {
             "type": "bool",
             "default": true
           },

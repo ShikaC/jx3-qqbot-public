@@ -28,12 +28,6 @@ $EnvFile = [System.IO.Path]::GetFullPath($EnvFile)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-# 剑三插件来源。功能开关已合并到上游 v3.5.5，固定到已验证提交，
-# 避免分支后续变化导致安装结果不可复现；升级前先验证新提交。
-$PluginRepo = 'qsc20001102/astrbot_plugin_jx3'
-$PluginRef = '85c475217743389b07313e9c91933cf7649866ea'
-$ArchiveUrl = "https://codeload.github.com/$PluginRepo/zip/$PluginRef"
-
 $repoRoot = Get-RepoRoot
 $config = Read-DotEnv -Path $EnvFile
 $astrbotRoot = Get-ConfigValue -Config $config -Key 'ASTRBOT_ROOT' -Default (Join-Path $repoRoot '.runtime\astrbot')
@@ -41,9 +35,7 @@ $astrbotRoot = [System.IO.Path]::GetFullPath($astrbotRoot)
 
 $storeDir = Join-Path $astrbotRoot 'data\plugins'
 $targetDir = Join-Path $storeDir 'astrbot_plugin_jx3'
-$runtimeRoot = Join-Path $repoRoot '.runtime'
-$downloadRoot = Join-Path $runtimeRoot 'downloads'
-$extractRoot = Join-Path $runtimeRoot 'astrbot-plugin'
+$pluginSource = Join-Path $repoRoot 'plugins\astrbot_plugin_jx3'
 
 function Assert-UnderRoot {
     param(
@@ -59,31 +51,19 @@ function Assert-UnderRoot {
     return $full
 }
 
-function Remove-DirectoryTree {
-    param([Parameter(Mandatory = $true)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    [System.IO.Directory]::Delete($Path, $true)
+if (-not (Test-Path -LiteralPath $pluginSource -PathType Container)) {
+    throw "找不到仓库内的插件快照：$pluginSource"
 }
-
-New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
-$archiveRef = $PluginRef.Replace('/', '-')
-$archive = Join-Path $downloadRoot "astrbot_plugin_jx3-$archiveRef.zip"
-
-Write-Host "下载剑三插件：$ArchiveUrl"
-Invoke-WebRequest -Uri $ArchiveUrl -OutFile $archive -UseBasicParsing -TimeoutSec 300
-if ((Get-Item -LiteralPath $archive).Length -le 0) {
-    throw "下载内容为空：$ArchiveUrl"
+$metadataPath = Join-Path $pluginSource 'metadata.yaml'
+if (-not (Test-Path -LiteralPath $metadataPath -PathType Leaf)) {
+    throw "插件快照缺少 metadata.yaml：$metadataPath"
 }
-
-Assert-UnderRoot -Path $extractRoot -Root $runtimeRoot -Label '解压目录' | Out-Null
-Remove-DirectoryTree -Path $extractRoot
-New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
-Expand-Archive -LiteralPath $archive -DestinationPath $extractRoot -Force
-
-# codeload 解压后目录名形如 astrbot_plugin_jx3-<ref>，这里只认唯一一个目录。
-$extracted = Get-ChildItem -LiteralPath $extractRoot -Directory | Select-Object -First 1
-if (-not $extracted) {
-    throw "解压后没有找到插件目录：$extractRoot"
+$pluginVersion = (
+    Select-String -LiteralPath $metadataPath -Pattern '^\s*version:\s*(\S+)' |
+        Select-Object -First 1
+).Matches.Groups[1].Value
+if ([string]::IsNullOrWhiteSpace($pluginVersion)) {
+    throw "无法从 metadata.yaml 读取插件版本：$metadataPath"
 }
 
 New-Item -ItemType Directory -Path $storeDir -Force | Out-Null
@@ -96,12 +76,34 @@ if (Test-Path -LiteralPath $targetDir) {
     Write-Host "已把旧插件目录备份到：$backupPath"
 }
 
-Move-Item -LiteralPath $extracted.FullName -Destination $targetDir
+New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+$excludedTopLevel = @(
+    '__pycache__',
+    '.astrbot-plugin',
+    '.git',
+    '.venv',
+    'data',
+    'tests',
+    '.codex-tmp'
+)
+Get-ChildItem -LiteralPath $pluginSource -Force |
+    Where-Object { $_.Name -notin $excludedTopLevel } |
+    ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $targetDir -Recurse -Force
+    }
+
+# 嵌套目录可能带有运行缓存，安装快照只保留插件源码与资源。
+Get-ChildItem -LiteralPath $targetDir -Recurse -Directory -Force |
+    Where-Object { $_.Name -eq '__pycache__' } |
+    ForEach-Object {
+        $cachePath = Assert-UnderRoot -Path $_.FullName -Root $targetDir -Label '缓存目录'
+        [System.IO.Directory]::Delete($cachePath, $true)
+    }
 
 Write-Host ''
 Write-Host '剑三插件已安装：' -ForegroundColor Green
 Write-Host "  $targetDir"
-Write-Host "来源：https://github.com/$PluginRepo/tree/$PluginRef"
+Write-Host "版本：$pluginVersion（仓库内快照）"
 Write-Host '来自上游 qsc20001102/astrbot_plugin_jx3，保留原作者与 AGPL-3.0 许可。'
 Write-Host 'AstrBot 自带的「更新插件」可能升级到未经验证的上游版本；如需恢复固定版本，请重新运行本脚本。'
 if (-not $NoReload) {

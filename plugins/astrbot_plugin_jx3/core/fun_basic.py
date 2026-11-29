@@ -2,7 +2,9 @@ from datetime import datetime,date
 from zoneinfo import ZoneInfo
 
 import base64
+import html
 import os
+import re
 
 from astrbot.api import logger
 
@@ -149,3 +151,31 @@ def format_remaining(ts):
         return f"{hours}时{minutes:02d}分{seconds:02d}秒"
     except (TypeError, ValueError):
         return ""
+
+
+def format_duration(seconds):
+    """把秒数格式化为简短的时长文本。"""
+    try:
+        total = max(0, int(seconds))
+    except (TypeError, ValueError):
+        return ""
+
+    hours, remainder = divmod(total, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours}时{minutes:02d}分{secs:02d}秒"
+    if minutes:
+        return f"{minutes}分{secs:02d}秒"
+    return f"{secs}秒"
+
+
+def clean_jx3_text(value):
+    """清理接口文本中的换行、重复空白和 HTML 片段。"""
+    if value is None:
+        return ""
+
+    text = str(value)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()

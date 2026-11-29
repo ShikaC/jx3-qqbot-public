@@ -39,7 +39,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 
 ## 功能
 
-- **游戏数据查询**：角色名片、属性、装备、资历、成就、奇遇、物价、沙盘、
+- **游戏数据查询**：角色名片、属性、装备、资历、奇遇、物价、沙盘、
   配装、资讯等 100+ 条中文指令。
 - **群内 AI 聊天（可选）**：由 AstrBot 自身提供模型和唤醒规则；本仓库不改插件
   来接管聊天消息。
@@ -50,10 +50,9 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 - **小团体工具**：按 QQ 群隔离的团队报名、黑本和避雷记录。
 - **本地数据**：团队、避雷、区服绑定等数据保存在本机，不依赖外部数据库。
 
-> 本项目默认安装上游
+> 本项目默认从仓库内快照安装
 > [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3)
-> 的 v3.5.5，并固定到已验证提交 `85c4752`。逐条功能开关已合并到上游，
-> 原作者信息与 AGPL-3.0 许可证均保留。
+> 的 v3.6.4。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
 
 ## 快速开始
 
@@ -88,7 +87,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    - 初始化 `.runtime/astrbot` 实例；
    - 下载并配置 NapCat；
    - 生成 `deploy/windows-native/.env`；
-   - 下载并安装固定到 `85c4752` 的上游 v3.5.5 剑三插件；
+   - 从仓库内 `plugins/astrbot_plugin_jx3` 快照安装 v3.6.4 剑三插件；
    - 写入配置，并启动 AstrBot 与 NapCat。
 
    首次安装需要下载约 1–2 GB 依赖和 300–400 MB 协议端，耗时取决于网络。
@@ -121,16 +120,15 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 
 ### 插件来源
 
-安装脚本从
-[qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3)
-下载固定提交 `85c4752` 的上游插件 v3.5.5。逐条功能开关已合并到上游，
-默认全部开启；管理页中的“功能开关”位于“会话控制”之后、“事件推送”之前。
+安装脚本直接从仓库内 `plugins/astrbot_plugin_jx3` 安装插件 v3.6.4，不再联网
+下载固定提交。逐条功能开关已合并到上游，默认全部开启；管理页中的“功能开关”
+位于“会话控制”之后、“事件推送”之前。
 
 插件原作者、上游链接和 AGPL-3.0 许可证均保留。仓库中的
-`plugins/astrbot_plugin_jx3/` 是上游 v3.5.5 快照，与上述固定提交保持一致。
+`plugins/astrbot_plugin_jx3/` 是 v3.6.4 快照，安装时原样复制。
 
-> **更新提示**：安装脚本固定到已验证的上游提交，AstrBot 自带的「更新插件」
-> 可能升级到尚未验证的新版本。升级后如需恢复固定版本，请重新运行
+> **更新提示**：安装脚本使用仓库内已验证的插件快照，AstrBot 自带的「更新插件」
+> 可能升级到尚未验证的新版本。升级后如需恢复仓库快照，请重新运行
 > `install.cmd`，或单独运行 `deploy/windows-native/install-plugin.ps1`。
 > 已有的功能开关配置不会被清除。
 
@@ -140,8 +138,8 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 |---|---|
 | 角色信息 | `角色 <区服> <角色名>` |
 | 属性与装备 | `属性 <区服> <角色名>`、`装备 <区服> <角色名>` |
-| 资历与成就 | `资历 <区服> <角色名>`、`成就 <区服> <角色名> <成就名>` |
-| 奇遇 | `奇遇 <区服> <角色名>`、`未出 <区服> <角色名>` |
+| 资历 | `资历 <区服> <角色名>` |
+| 奇遇 | `奇遇 <区服> <角色名>` |
 | 物价 | `物价 <物品名> [区服]` |
 | 服务器 | `沙盘 <区服>`、`开服 <区服>` |
 | 配装 | `配装 <心法> [类型]` |
@@ -204,7 +202,7 @@ QQ 客户端 / QQ 群
         │  OneBot v11，本机回环 127.0.0.1:6199
         ▼
    AstrBot 4.29.4
-        ├── 剑网 3 查询插件（上游 v3.5.5，含逐条功能开关）
+        ├── 剑网 3 查询插件（仓库内 v3.6.4，含逐条功能开关）
         └── LLM Provider（可选，由 AstrBot 自身配置）
 ```
 
@@ -217,7 +215,7 @@ jx3-qqbot-public/
 │   ├── config/default-persona.txt
 │   └── windows-native/           # Windows 安装、运行与维护脚本
 ├── docs/                         # 使用说明、FAQ 与发布检查
-└── plugins/astrbot_plugin_jx3/   # 上游 v3.5.5 快照（AGPL-3.0）
+└── plugins/astrbot_plugin_jx3/   # 插件 v3.6.4 快照（AGPL-3.0）
 ```
 
 运行后会生成以下本地目录，它们不会进入 Git：
@@ -294,7 +292,7 @@ node --test tests/test_features_webui.js
 Pop-Location
 ```
 
-插件快照可通过 `deploy/windows-native/install-plugin.ps1` 从固定提交恢复。
+插件快照可通过 `deploy/windows-native/install-plugin.ps1` 重新安装。
 单元测试需要先安装 `plugins/astrbot_plugin_jx3/requirements.txt` 和 `jinja2`；
 WebUI 测试需要 Node.js 18+；测试文件位于 `plugins/astrbot_plugin_jx3/tests/`。
 
@@ -303,7 +301,7 @@ WebUI 测试需要 Node.js 18+；测试文件位于 `plugins/astrbot_plugin_jx3/
 | 组件 | 用途 | 许可证 |
 |---|---|---|
 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架 | AGPL-3.0 |
-| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.5.5@85c4752`） | AGPL-3.0 |
+| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.6.4`） | AGPL-3.0 |
 | [NapCatQQ](https://github.com/NapNeko/NapCatQQ) | QQ 协议端，按原样运行 | Limited Redistribution License |
 | [JX3API](https://www.jx3api.com/) | 剑网 3 数据接口 | 服务方条款 |
 | [JX3BOX](https://www.jx3box.com/) | 配装数据接口 | 服务方条款 |
