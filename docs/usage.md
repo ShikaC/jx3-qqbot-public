@@ -4,18 +4,19 @@
 
 本项目从仓库内快照安装
 [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3)
-的 v3.6.4。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
+的 v3.7.1（提交 `da48579`）。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
 
 ## 1. 安装后发生了什么
 
 安装脚本会在项目目录里生成这些内容（都已在 `.gitignore` 中，不会上传）：
 
 ```text
-jx3-qqbot/
+jx3-qqbot-public/
 ├─ .venv/                         # Python 虚拟环境（AstrBot 装在这里）
 ├─ .runtime/
 │  ├─ astrbot/                    # AstrBot 实例：配置、会话、插件数据库
 │  ├─ napcat-installer/           # NapCat OneKey 解压与安装目录
+│  ├─ qq-data/                    # 机器人独立 QQ 数据目录（与日常桌面 QQ 隔离）
 │  └─ downloads/                  # 安装包缓存
 └─ deploy/windows-native/.env     # 端口、OneBot/WebUI 令牌、后台密码
 ```
@@ -35,14 +36,14 @@ jx3-qqbot/
 两个 Key 保存在两个地方：
 
 - JX3API Token：`AstrBot 实例\data\config\astrbot_plugin_jx3_config.json` 的
-  `jx3api_token`
+  `jx3api_token_lv2`（以及可选的 `jx3api_token_lv1`）
 - LLM API Key：`AstrBot 实例\data\cmd_config.json` 的 `provider_sources` 里
 
 更推荐直接重新运行 `install.cmd`，按提示粘贴新的 Key，脚本会自动写入正确位置。
 
 也可以直接在网页里改：打开 AstrBot 管理后台（`http://127.0.0.1:6185`）→
-插件 → **剑网三插件管理** → **配置**，修改 JX3API Token；LLM API Key 在
-AstrBot 的模型服务配置中修改。插件配置表单和功能开关都在插件管理页中。
+插件 → **剑网三插件管理** → **配置**，修改 JX3API LV1 / LV2 令牌；LLM API Key 在
+AstrBot 的模型服务配置中修改。插件配置表单与功能开关管理页均在插件管理页中。
 
 ### 换用其它 LLM
 
@@ -57,6 +58,24 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 `
   -LlmProvider "openai" `
   -Reconfigure
 ```
+
+### 配置推栏 Ticket（可选）
+
+仅 `战绩`、`名剑排行`、`名剑统计`、`资历排行`、`在线`（以及 `属性`/`装备` 中的
+在线状态）需要推栏 `ticket`；不常用这些指令时可以留空。
+
+如需配置，推荐做法：
+
+1. 在电脑上使用**安卓模拟器**（如 MuMu、雷电等），在模拟器设置里开启 **Root 权限**；
+2. 在模拟器中安装并登录《剑网 3 推栏》APP（**强烈建议使用小号**，避免与你手机上的大号互相顶掉）；
+3. 运行本仓库自带的提取脚本：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1
+```
+
+脚本会自动识别模拟器并提取 `ticket`，复制到剪贴板（如果本机已初始化插件配置，也可直接选择写入 `jx3api_ticket`）。
+提取完成后**直接关闭模拟器窗口即可，不要在推栏内点「退出登录」**，也不要在手机上再登录这个小号，否则 `ticket` 会失效。配置写入后重启或重载插件即可生效。
 
 ## 4. 在群里怎么用
 
@@ -98,8 +117,9 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 `
 - 查看/修改模型与人格
 - 查看会话、日志、插件状态
 - 停用/启用插件
-- 进入「插件 → 剑网三插件管理」，在“配置”中调整 Token 等设置
-- 在“功能开关”中按分类、分组或逐条指令启停功能；默认全部开启
+- 进入「插件 → 剑网三插件管理」，在“配置”中调整 LV1 / LV2 令牌、推栏标识与渲染设置
+- 在“功能开关”中按 12 个功能分类或逐条指令启停功能；默认全部开启
+- 在“接口缓存”和“图片缓存”中按需调整缓存时长或清理缓存
 
 密码保存在 `deploy\windows-native\.env` 的 `ASTRBOT_DASHBOARD_PASSWORD`。
 
@@ -142,4 +162,4 @@ AI 是否回话由 AstrBot 的唤醒规则决定。如果觉得频繁，可以�
 powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-plugin.ps1
 ```
 
-该脚本会重新安装仓库内 v3.6.4 快照，不会清除已有的功能开关配置。
+该脚本会重新安装仓库内 v3.7.1 快照，不会清除本地数据库中已保存的功能开关、区服绑定、团队和避雷数据。

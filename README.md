@@ -43,16 +43,17 @@ PS：如果你觉得该项目有用，希望能点一个Star~
   配装、资讯等 100+ 条中文指令。
 - **群内 AI 聊天（可选）**：由 AstrBot 自身提供模型和唤醒规则；本仓库不改插件
   来接管聊天消息。
-- **逐条功能开关**：在插件管理页按官方分类（本地能力单独分组）启用或停用可配置
-  指令；所有可配置指令默认开启，`功能`、`绑定区服`、`解绑区服` 始终可用。关闭
-  查询指令后机器人不再响应，也不会消耗该指令对应的 JX3API 调用次数；实时事件
-  推送由“事件推送”页的订阅单独控制。
+- **逐条功能开关**：在插件管理页按 12 个功能分类逐条启用或停用所有指令；默认
+  全部开启，开关状态保存在本地 SQLite 中。关闭查询指令后机器人不再响应，也不会
+  消耗对应 JX3API 调用次数；实时事件推送由“事件推送”页的订阅单独控制。
+- **双令牌自动路由**：支持分别配置 JX3API LV1 / LV2 令牌，按接口等级自动选择并
+  支持 LV1 失效回退至 LV2；LV0 免费接口不发送令牌。
 - **小团体工具**：按 QQ 群隔离的团队报名、黑本和避雷记录。
-- **本地数据**：团队、避雷、区服绑定等数据保存在本机，不依赖外部数据库。
+- **本地数据**：团队、避雷、区服绑定、功能开关等数据保存在本机，不依赖外部数据库。
 
 > 本项目默认从仓库内快照安装
 > [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3)
-> 的 v3.6.4。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
+> 的 v3.7.1（提交 `da48579`）。逐条功能开关已合并到上游，原作者信息与 AGPL-3.0 许可证均保留。
 
 ## 快速开始
 
@@ -87,7 +88,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    - 初始化 `.runtime/astrbot` 实例；
    - 下载并配置 NapCat；
    - 生成 `deploy/windows-native/.env`；
-   - 从仓库内 `plugins/astrbot_plugin_jx3` 快照安装 v3.6.4 剑三插件；
+   - 从仓库内 `plugins/astrbot_plugin_jx3` 快照安装 v3.7.1 剑三插件；
    - 写入配置，并启动 AstrBot 与 NapCat。
 
    首次安装需要下载约 1–2 GB 依赖和 300–400 MB 协议端，耗时取决于网络。
@@ -99,7 +100,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 
    | 密钥 | 必填 | 说明 |
    |---|---|---|
-   | JX3API Token | 是 | 用于剑网 3 数据查询 |
+   | JX3API Token | 是 | 建议填写 LV2 令牌（可覆盖 LV1/LV2 全部查询）；也可后续在后台补充 LV1 令牌 |
    | LLM API Key | 否 | 默认 DeepSeek；直接回车表示不启用 AI 聊天 |
 
 4. **登录 QQ**
@@ -120,17 +121,18 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 
 ### 插件来源
 
-安装脚本直接从仓库内 `plugins/astrbot_plugin_jx3` 安装插件 v3.6.4，不再联网
-下载固定提交。逐条功能开关已合并到上游，默认全部开启；管理页中的“功能开关”
-位于“会话控制”之后、“事件推送”之前。
+安装脚本直接从仓库内 `plugins/astrbot_plugin_jx3` 安装插件 v3.7.1（上游提交
+`da48579`），不再联网下载旧提交。逐条功能开关已合并到上游并迁至本地 SQLite，
+默认全部开启。
 
 插件原作者、上游链接和 AGPL-3.0 许可证均保留。仓库中的
-`plugins/astrbot_plugin_jx3/` 是 v3.6.4 快照，安装时原样复制。
+`plugins/astrbot_plugin_jx3/` 是上游 v3.7.1 快照，安装时原样复制（保留必需的
+心法种子数据与国际化文件）。
 
 > **更新提示**：安装脚本使用仓库内已验证的插件快照，AstrBot 自带的「更新插件」
 > 可能升级到尚未验证的新版本。升级后如需恢复仓库快照，请重新运行
 > `install.cmd`，或单独运行 `deploy/windows-native/install-plugin.ps1`。
-> 已有的功能开关配置不会被清除。
+> 已有的功能开关、区服绑定、团队与避雷数据保存在插件本地数据库中，不会被清除。
 
 ### 常用指令
 
@@ -158,6 +160,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 | 查看状态 | 双击 `status.cmd` |
 | 环境检查 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -CheckOnly` |
 | 重新配置 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -Reconfigure` |
+| 获取推栏 Ticket（可选） | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1` |
 | 开机自启 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-autostart.ps1` |
 
 默认管理后台地址为 `http://127.0.0.1:6185`，NapCat 登录页默认位于
@@ -167,12 +170,29 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 
 在 AstrBot 管理后台 → 插件 → **剑网三插件管理** 中，可以：
 
-- 在“配置”里修改 JX3API Token、事件推送令牌和图片渲染设置；
-- 在“功能开关”里按 JX3API 分类、分组或逐条指令开关功能，默认全部开启；
-- 点击分类卡片可收起或展开；在大类或分组外勾选可全选该类指令。
+- 在“配置”里修改 JX3API LV1 / LV2 令牌、推栏标识、事件推送令牌和图片渲染设置；
+- 在顶部查看 LV1 / LV2 令牌等级、已用与剩余次数；
+- 在“功能开关”里按 12 个分类或逐条指令启停功能，默认全部开启；
+- 在“接口缓存”和“图片缓存”里分别管理内存接口缓存与图片渲染缓存。
 
-重新运行 `install.cmd` 会重新安装固定版本的上游插件，并写入 JX3API Token 与图片渲染
-默认值，但不会清除已经保存的 `features` 功能开关配置。
+重新运行 `install.cmd` 会重新安装仓库内固定版本的上游插件，并写入 JX3API Token
+与图片渲染默认值，不会清除插件本地数据库中已保存的功能开关、区服绑定、团队与避雷数据。
+
+### 获取推栏 Ticket（可选）
+
+`战绩`、`名剑排行`、`名剑统计`、`资历排行`、`在线`（以及 `属性`/`装备` 中的在线状态）
+需要配置推栏 `ticket`；其余查询不填也能正常使用。
+
+如需配置，建议提前在 **安卓模拟器（如 MuMu、雷电，并在设置中开启 Root 权限）**
+中登录**推栏小号**，然后运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1
+```
+
+脚本会自动从模拟器提取 `ticket` 并复制到剪贴板（也可按提示直接写入插件配置）。
+提取完成后**直接关闭模拟器即可，切勿在推栏中点击「退出登录」**，也不要在手机上再登
+同一个小号，否则 `ticket` 会失效。
 
 ### 更换 LLM 服务
 
@@ -202,7 +222,7 @@ QQ 客户端 / QQ 群
         │  OneBot v11，本机回环 127.0.0.1:6199
         ▼
    AstrBot 4.29.4
-        ├── 剑网 3 查询插件（仓库内 v3.6.4，含逐条功能开关）
+        ├── 剑网 3 查询插件（仓库内 v3.7.1，含逐条功能开关与双令牌池）
         └── LLM Provider（可选，由 AstrBot 自身配置）
 ```
 
@@ -215,15 +235,16 @@ jx3-qqbot-public/
 │   ├── config/default-persona.txt
 │   └── windows-native/           # Windows 安装、运行与维护脚本
 ├── docs/                         # 使用说明、FAQ 与发布检查
-└── plugins/astrbot_plugin_jx3/   # 插件 v3.6.4 快照（AGPL-3.0）
+└── plugins/astrbot_plugin_jx3/   # 插件 v3.7.1 快照（AGPL-3.0）
 ```
 
 运行后会生成以下本地目录，它们不会进入 Git：
 
 ```text
-.venv/                  # Python 虚拟环境
-.runtime/astrbot/       # AstrBot 实例、配置与本地数据库
+.venv/                     # Python 虚拟环境
+.runtime/astrbot/          # AstrBot 实例、配置与本地数据库
 .runtime/napcat-installer/ # NapCat OneKey 解压与安装目录
+.runtime/qq-data/          # 机器人独立 QQ 数据目录（与日常桌面 QQ 隔离）
 deploy/windows-native/.env
 ```
 
@@ -275,7 +296,7 @@ NapCat 的实际运行目录以 `.env` 中的 `NAPCAT_ROOT` 为准，通常位�
 欢迎提交 Issue 和 Pull Request。提交前请确保：
 
 - 不提交 Token、QQ 登录态、运行日志或本机绝对路径；
-- 修改插件功能时请同步更新 fork，并保持原作者信息与 AGPL-3.0 许可证；
+- 插件功能改动建议优先向上游提交 PR，或同步更新仓库快照并保持原作者信息与 AGPL-3.0 许可证；
 - 不修改或重新打包 NapCat。
 
 ### 本地检查
@@ -301,7 +322,7 @@ WebUI 测试需要 Node.js 18+；测试文件位于 `plugins/astrbot_plugin_jx3/
 | 组件 | 用途 | 许可证 |
 |---|---|---|
 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架 | AGPL-3.0 |
-| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.6.4`） | AGPL-3.0 |
+| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.7.1`） | AGPL-3.0 |
 | [NapCatQQ](https://github.com/NapNeko/NapCatQQ) | QQ 协议端，按原样运行 | Limited Redistribution License |
 | [JX3API](https://www.jx3api.com/) | 剑网 3 数据接口 | 服务方条款 |
 | [JX3BOX](https://www.jx3box.com/) | 配装数据接口 | 服务方条款 |
