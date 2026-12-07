@@ -26,8 +26,9 @@
 | `start.ps1` | 写配置 → 起 AstrBot → 起 NapCat，并打印两个 WebUI 地址 |
 | `stop.ps1` | 只停本项目的 AstrBot / NapCat / QQ |
 | `status.ps1` | 查看端口、进程与 WebUI 端口 |
-| `install-plugin.ps1` | 从仓库内 `plugins\astrbot_plugin_jx3` 复制 v3.6.4 插件快照 |
+| `install-plugin.ps1` | 从仓库内 `plugins\astrbot_plugin_jx3` 复制 v3.7.1 插件快照 |
 | `install-fork-plugin.ps1` | 旧入口兼容包装器，转发到 `install-plugin.ps1` |
+| `get-ticket.ps1` | 从已开 Root 的安卓模拟器提取推栏 `ticket`（复制到剪贴板或写入配置） |
 | `install-autostart.ps1` | 注册登录自启计划任务 |
 | `uninstall-autostart.ps1` | 取消自启 |
 | `watchdog-napcat.ps1` | NapCat 掉线看门狗（可选） |
@@ -46,6 +47,9 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -NoSt
 
 # 只重新安装固定版本插件
 powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-plugin.ps1
+
+# 从已开 Root 的安卓模拟器提取推栏 ticket（请先在模拟器中登录推栏小号）
+powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1
 ```
 
 ## `.env` 字段
@@ -55,6 +59,9 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-plugin.
 | 字段 | 说明 |
 |---|---|
 | `NAPCAT_ROOT` | NapCat Shell 目录（含 `NapCatWinBootMain.exe`） |
+| `NAPCAT_QQ_DATA_DIR` | 独立 QQ 数据目录（默认 `.runtime\qq-data`，与日常桌面 QQ 隔离） |
+| `NAPCAT_FORCE_DIRECT` | `1`（默认）时隔离代理环境变量并启用 `NAPCAT_PROXY_CLOSE=1`，强制 QQ 直连 |
+| `NAPCAT_ANTI_DETECT` | `1`（默认）时自动开启 Windows 无头反检测与自动对时；设为 `0` 可改由 WebUI 管理 |
 | `NAPCAT_WEBUI_TOKEN` | NapCat 登录页令牌 |
 | `ONEBOT_WS_TOKEN` | NapCat 与 AstrBot 之间的连接令牌 |
 | `ONEBOT_WS_PORT` | AstrBot 反向 WS 端口（默认 6199） |
@@ -70,4 +77,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-plugin.
   原作者信息与 AGPL-3.0 许可证均保留。
 - 改了 `ONEBOT_WS_TOKEN` 后，NapCat 需要重启才会用上新令牌。
 - AstrBot 的「更新插件」可能升级到尚未验证的上游版本；需要恢复仓库快照时运行
-  `install-plugin.ps1`。已有的功能开关配置不会被安装脚本清除。
+  `install-plugin.ps1`。已有的功能开关、区服绑定、团队和避雷数据保存在插件本地
+  SQLite 中，不会被安装脚本清除。
+- 插件 v3.7.0+ 支持 LV1 / LV2 双令牌配置：`setup.ps1` 默认把 `-Jx3Token` 写入
+  `jx3api_token_lv2`（同时覆盖 LV1 接口回退）；如需单独指定 LV1 令牌，可传入
+  `-Jx3TokenLv1` 或在后台插件配置中填写。

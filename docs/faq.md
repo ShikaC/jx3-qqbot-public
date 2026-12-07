@@ -35,6 +35,9 @@ JX3API 的充值页按「次数」售卖，令牌查询接口会显示「已用 
 
 - 用有正常使用记录、已绑手机的老号，不要用刚注册的小号。
 - 让机器人长期稳定在线，出口 IP 与 QQ 登录 IP 尽量一致（本机部署天然满足）。
+- **保持 QQ 流量直连**：部署脚本默认通过 `NAPCAT_FORCE_DIRECT=1` 隔离代理环境变量并启用 `NAPCAT_PROXY_CLOSE=1`；如果本机开启了 TUN 模式或全局代理软件，仍需在代理规则里将 `QQ.exe`、`NapCatWinBootMain.exe` 及 `qq.com` / `tencent.com` 设为直连（`DIRECT`），避免出口 IP 变动触发“登录已失效”。
+- **隔离数据目录与开启反检测**：部署脚本默认配置独立 `NAPCAT_QQ_DATA_DIR`（`.runtime\qq-data`）避免日常桌面 QQ 覆盖登录态，并在 `setup-napcat.ps1` 自动开启 Windows 无头反检测与自动对时（`NAPCAT_ANTI_DETECT=1`）。
+- **避免同号多端同时登录**：尽量不要在手机或其他电脑同时登录该机器人小号；如登录 2～3 小时仍频繁收到 `KickedOffLine`（登录已失效），请先停止进程避免通宵循环刷二维码，让小号冷静 24～48 小时后再试，或考虑改用 NapCat Framework 有头模式。
 - 控制频率：不要秒回、不要群发、不要主动加好友。
 - 只在自己小群里用，不做大规模拉群。
 - 不要把机器人当成唯一联系方式。
@@ -48,20 +51,29 @@ JX3API 的充值页按「次数」售卖，令牌查询接口会显示「已用 
 | 项目 | 作用 |
 |---|---|
 | [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架，自带 WebUI、LLM 接入、插件系统 |
-| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（v3.6.4） |
+| [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（v3.7.1） |
 | [NapNeko/NapCatQQ](https://github.com/NapNeko/NapCatQQ) | QQ 协议端（非官方），实现 OneBot v11 |
 
 本仓库额外做了：Windows 一键安装脚本、默认群友人格、AstrBot 整合配置，
-以及上游插件中的逐条功能开关和可折叠分类管理页。
+并内置上游已验证的插件快照（含逐条功能开关与 LV1/LV2 双令牌支持）。
 
-## 6. 推栏 ticket 是什么？为什么不用？
+## 6. 推栏 ticket 是什么？怎么获取？
 
-推栏 ticket 是剑网 3 官方 APP 的登录凭据，JX3API 用它查询**个人账号维度**的数据
-（战绩、名剑排行、名剑统计、资历排行和角色在线状态）。它需要用户提供自己的登录
-凭据，而且会失效。
+推栏 ticket 是剑网 3 官方 APP 的登录凭据，JX3API 用它查询需要推栏登录态的数据
+（`战绩`、`名剑排行`、`名剑统计`、`资历排行`、`在线`，以及 `属性`/`装备` 中的在线状态；
+配置后可以查询任意公开角色的数据，不限于自己的角色）。它存在有效期，被顶号或退出登录
+后会失效。
 
-本项目默认不做需要 ticket 的功能。`阵眼`、`技能`、`奇穴`、`资历` 已改用只带 Token
-的接口，可以直接使用；`在线` 需要 ticket，未填写时会提示先配置推栏标识。
+`阵眼`、`技能`、`奇穴`、`资历` 及绝大多数查询都**不需要** ticket，可以留空不填。
+如果确实需要使用上述依赖 ticket 的指令，推荐先在电脑的**安卓模拟器**（如 MuMu、
+雷电，开启 Root 权限）中登录**推栏小号**，然后运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1
+```
+
+脚本会自动提取并复制到剪贴板（或直接写入配置）。提取完成后**直接关闭模拟器即可，
+不要在推栏中点击「退出登录」**，也不要在手机上再登录同一小号。
 
 ## 7. 奇遇实时播报为什么没有？
 
@@ -104,6 +116,6 @@ NapCat 使用 Limited Redistribution License，**不要修改**，只能按原�
 ## 11. 怎么更新剑三插件？
 
 可以使用 AstrBot 的「更新插件」，但它可能升级到尚未验证的上游版本。需要恢复
-固定版本时，运行 `deploy/windows-native/install-plugin.ps1`；已有的
-`features` 功能开关配置会保留。也可以重新运行 `install.cmd`，同时写入 JX3API
-Token 等默认配置。
+固定版本时，运行 `deploy/windows-native/install-plugin.ps1`；已保存在插件本地
+SQLite 中的功能开关、区服绑定、团队和避雷数据都会保留。也可以重新运行
+`install.cmd`，同时写入 JX3API LV1 / LV2 令牌等默认配置。
