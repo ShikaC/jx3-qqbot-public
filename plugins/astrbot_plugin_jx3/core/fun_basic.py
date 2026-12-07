@@ -2,7 +2,6 @@ from datetime import datetime,date
 from zoneinfo import ZoneInfo
 
 import base64
-import html
 import os
 import re
 
@@ -154,7 +153,7 @@ def format_remaining(ts):
 
 
 def format_duration(seconds):
-    """把秒数格式化为简短的时长文本。"""
+    """把秒数格式化为“时/分/秒”，与到期时间戳区分开。"""
     try:
         total = max(0, int(seconds))
     except (TypeError, ValueError):
@@ -169,13 +168,27 @@ def format_duration(seconds):
     return f"{secs}秒"
 
 
-def clean_jx3_text(value):
-    """清理接口文本中的换行、重复空白和 HTML 片段。"""
-    if value is None:
-        return ""
+# 剑网3 的技能/奇穴描述里会混入给客户端解析的占位标签，例如
+# <SUB 17641 0>、<TALENT 16890 1 额外效果>、<BUFF 743 0 desc>。
+# 其中 TALENT、BUFF_NOUN、EnchantID 的最后一段是可读文本，需要保留；
+# 其余标签只用于取值，直接移除。
+_JX3_INLINE_TEXT_PATTERN = re.compile(
+    r"<(?:TALENT|BUFF_NOUN)\s+\d+\s+\d+\s*(.*?)>",
+    re.DOTALL,
+)
+_JX3_ENCHANT_TEXT_PATTERN = re.compile(
+    r"<EnchantID\s+\d+\s*(.*?)>",
+    re.DOTALL,
+)
+_JX3_ANY_TAG_PATTERN = re.compile(r"<[^>]*>")
 
-    text = str(value)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = html.unescape(text)
+
+def clean_jx3_text(value):
+    """把接口返回的剑网3富文本占位标签清理成可读文本。"""
+    text = str(value or "")
+    text = _JX3_INLINE_TEXT_PATTERN.sub(lambda match: match.group(1), text)
+    text = _JX3_ENCHANT_TEXT_PATTERN.sub(lambda match: match.group(1), text)
+    text = _JX3_ANY_TAG_PATTERN.sub("", text)
+    text = text.replace("\\n", " ")
     text = re.sub(r"\s+", " ", text)
     return text.strip()

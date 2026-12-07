@@ -390,7 +390,6 @@ class MessageBuilder:
                 data["data"],
                 include_icons=True,
                 data_time=self._format_data_time(data),
-                disable_cache=True,
             )
             await event.send(event.image_result(image_path))
         except ActionFailed as exc:
@@ -638,19 +637,11 @@ class MessageBuilder:
         """ 本周赤兔"""
         return await self.plain_msg(event, self.jx3api.benzhouchitu)
 
-    async def yanhuachaxun(
-        self,
-        event: AstrMessageEvent,
-        server: str,
-        name: str,
-        limit: int = 50,
-        page: int = 1,
-    ):
-        """ 烟花 服务器 角色 条数 页数"""
+    async def yanhuachaxun(self, event: AstrMessageEvent, server: str, name: str = "", limit: int = 50):
+        """ 烟花 服务器 角色 条数"""
         limit = limit if limit > 0 else 50
-        page = page if page > 0 else 1
         return await self.T2I_image_msg(
-            event, lambda: self.jx3api.yanhuachaxun(server, name, limit, page)
+            event, lambda: self.jx3api.yanhuachaxun(server, name, limit)
         )
 
     async def  shuma(self, event: AstrMessageEvent,server: str ): 
@@ -867,7 +858,7 @@ class MessageBuilder:
 
     async def  jueshe(self, event: AstrMessageEvent,server: str, name: str):
         """ 角色 服务器 名称 """
-        return await self.plain_msg(event, lambda: self.jx3api.jueshe(server, name, 1))
+        return await self.plain_msg(event, lambda: self.jx3api.jueshe(server, name))
 
     async def  juesezaixian(self, event: AstrMessageEvent, server: str, name: str):
         """ 在线 服务器 角色 """
@@ -981,9 +972,9 @@ class MessageBuilder:
         """ 渣男语录"""
         return await self.plain_msg(event, self.jx3api.zhananyulu)
 
-    async def  tiebawujia(self, event: AstrMessageEvent, name: str):
-        """ 贴吧物价 物品名称 """
-        return await self.plain_msg(event, lambda: self.jx3api.tiebawujia(name))
+    async def  tiebawujia(self, event: AstrMessageEvent, name: str, server: str = "", limit: str = "5", ):
+        """ 贴吧物价 名称 服务器 数量 """
+        return await self.plain_msg(event, lambda: self.jx3api.tiebawujia(name, server, limit))
 
     async def  bagua(self, event: AstrMessageEvent, server:str = "", limit:str = 10):
         """ 818 """
