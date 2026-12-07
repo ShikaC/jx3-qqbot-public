@@ -2,6 +2,7 @@
 param(
     [string]$EnvFile,
     [string]$Jx3Token,
+    [string]$Jx3TokenLv1,
     [string]$LlmApiKey,
     [string]$LlmBaseUrl = 'https://api.deepseek.com/v1',
     [string]$LlmModel = 'deepseek-flash',
@@ -21,7 +22,6 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 # Python 子进程输出统一按 UTF-8 处理，避免中文在 Windows PowerShell 5.1 下乱码
-# （与 start.ps1 同一处理，见 docs/pitfalls.md 第 23 条）
 $env:PYTHONIOENCODING = 'utf-8'
 try {
     [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -348,6 +348,10 @@ function Install-NapCat {
 function Write-SetupEnv {
     param(
         [Parameter(Mandatory = $true)][string]$NapCatRootPath,
+        [Parameter(Mandatory = $true)][string]$QqDataDirPath,
+        [Parameter(Mandatory = $true)][string]$ForceDirectValue,
+        [Parameter(Mandatory = $true)][string]$AntiDetectValue,
+        [string]$QqAccountValue = '',
         [Parameter(Mandatory = $true)][string]$WebUiToken,
         [Parameter(Mandatory = $true)][string]$OneBotToken,
         [Parameter(Mandatory = $true)][int]$OneBotPort,
@@ -363,10 +367,13 @@ function Write-SetupEnv {
         '# --- NapCat ---',
         "NAPCAT_ROOT=$NapCatRootPath",
         'NAPCAT_CONFIG_DIR=',
+        "NAPCAT_QQ_DATA_DIR=$QqDataDirPath",
+        "NAPCAT_FORCE_DIRECT=$ForceDirectValue",
+        "NAPCAT_ANTI_DETECT=$AntiDetectValue",
         'NAPCAT_WEBUI_HOST=127.0.0.1',
         'NAPCAT_WEBUI_PORT=6099',
         "NAPCAT_WEBUI_TOKEN=$WebUiToken",
-        'NAPCAT_QQ_ACCOUNT=',
+        "NAPCAT_QQ_ACCOUNT=$QqAccountValue",
         '',
         '# --- OneBot v11 ---',
         "ONEBOT_WS_URL=ws://127.0.0.1:$OneBotPort/ws",
@@ -402,12 +409,14 @@ function Invoke-ConfigureInstance {
     if ($PersonaOnly) { $cliArgs += '--persona-only' }
 
     $env:JX3_SETUP_JX3_TOKEN = $Jx3Token
+    $env:JX3_SETUP_JX3_TOKEN_LV1 = $Jx3TokenLv1
     $env:JX3_SETUP_LLM_KEY = $LlmApiKey
     try {
         & $venvPython @cliArgs
         if ($LASTEXITCODE -ne 0) { throw '写入 AstrBot / 插件配置失败。' }
     } finally {
         Remove-Item Env:JX3_SETUP_JX3_TOKEN -ErrorAction SilentlyContinue
+        Remove-Item Env:JX3_SETUP_JX3_TOKEN_LV1 -ErrorAction SilentlyContinue
         Remove-Item Env:JX3_SETUP_LLM_KEY -ErrorAction SilentlyContinue
     }
 }
@@ -421,6 +430,11 @@ if (Test-Path -LiteralPath $EnvFile) {
 $astrbotRoot = Get-ConfigValue -Config $config -Key 'ASTRBOT_ROOT' -Default $astrbotRootDefault
 $astrbotRoot = [System.IO.Path]::GetFullPath($astrbotRoot)
 $napcatConfigured = Get-ConfigValue -Config $config -Key 'NAPCAT_ROOT'
+$qqDataDir = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_DIR' -Default (Join-Path $runtimeRoot 'qq-data')
+$qqDataDir = [System.IO.Path]::GetFullPath($qqDataDir)
+$napcatForceDirect = Get-ConfigValue -Config $config -Key 'NAPCAT_FORCE_DIRECT' -Default '1'
+$napcatAntiDetect = Get-ConfigValue -Config $config -Key 'NAPCAT_ANTI_DETECT' -Default '1'
+$napcatQqAccount = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_ACCOUNT'
 $webuiToken = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_TOKEN'
 $onebotToken = Get-ConfigValue -Config $config -Key 'ONEBOT_WS_TOKEN'
 $dashboardUsername = Get-ConfigValue -Config $config -Key 'ASTRBOT_DASHBOARD_USERNAME' -Default 'astrbot'
@@ -460,13 +474,22 @@ if ($CheckOnly) {
 
 # --- 复用或询问两个 Key ---
 $existingJx3Token = ''
+$existingJx3TokenLv1 = ''
 $pluginConfigPath = Join-Path $astrbotRoot 'data\config\astrbot_plugin_jx3_config.json'
 if (Test-Path -LiteralPath $pluginConfigPath) {
     try {
         $pluginJson = Get-Content -LiteralPath $pluginConfigPath -Raw -Encoding utf8 | ConvertFrom-Json
-        $existingJx3Token = [string]$pluginJson.jx3api_token
+        if ($pluginJson.PSObject.Properties['jx3api_token_lv2'] -and $pluginJson.jx3api_token_lv2) {
+            $existingJx3Token = [string]$pluginJson.jx3api_token_lv2
+        } elseif ($pluginJson.PSObject.Properties['jx3api_token'] -and $pluginJson.jx3api_token) {
+            $existingJx3Token = [string]$pluginJson.jx3api_token
+        }
+        if ($pluginJson.PSObject.Properties['jx3api_token_lv1'] -and $pluginJson.jx3api_token_lv1) {
+            $existingJx3TokenLv1 = [string]$pluginJson.jx3api_token_lv1
+        }
     } catch {
         $existingJx3Token = ''
+        $existingJx3TokenLv1 = ''
     }
 }
 
@@ -487,10 +510,15 @@ if ([string]::IsNullOrWhiteSpace($Jx3Token)) {
         $Jx3Token = $existingJx3Token
         Write-Host '检测到已有 JX3API Token，本次直接复用。'
     } else {
-        $Jx3Token = Read-SecretText -Prompt '请粘贴 JX3API Token 后回车（输入不显示）'
+        $Jx3Token = Read-SecretText -Prompt '请粘贴 JX3API Token（建议 LV2 令牌，可调用全部查询；输入不显示）'
     }
 }
-if ([string]::IsNullOrWhiteSpace($Jx3Token)) { throw 'JX3API Token 不能为空。' }
+if ([string]::IsNullOrWhiteSpace($Jx3TokenLv1) -and $existingJx3TokenLv1 -and -not $Reconfigure) {
+    $Jx3TokenLv1 = $existingJx3TokenLv1
+}
+if ([string]::IsNullOrWhiteSpace($Jx3Token) -and [string]::IsNullOrWhiteSpace($Jx3TokenLv1)) {
+    throw 'JX3API Token 不能为空。'
+}
 
 if ([string]::IsNullOrWhiteSpace($LlmApiKey)) {
     if ($existingLlmKey -and -not $Reconfigure) {
@@ -536,6 +564,10 @@ if (-not $resolvedNapCatRoot) {
 Write-Step '写入本机部署配置'
 Write-SetupEnv `
     -NapCatRootPath $resolvedNapCatRoot `
+    -QqDataDirPath $qqDataDir `
+    -ForceDirectValue $napcatForceDirect `
+    -AntiDetectValue $napcatAntiDetect `
+    -QqAccountValue $napcatQqAccount `
     -WebUiToken $webuiToken `
     -OneBotToken $onebotToken `
     -OneBotPort $onebotPort `

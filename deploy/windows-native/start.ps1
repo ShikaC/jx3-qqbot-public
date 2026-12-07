@@ -45,7 +45,7 @@ if (Test-LocalPort -Port $dashboardPort) {
 
     $stdoutLog = Join-Path $astrbotRoot 'astrbot-run.out.log'
     $stderrLog = Join-Path $astrbotRoot 'astrbot-run.err.log'
-    # AstrBot 默认拿 CWD 当根目录，显式设 ASTRBOT_ROOT 双保险（见 docs/pitfalls.md 第 11 条）
+    # AstrBot 默认拿 CWD 当根目录，显式设 ASTRBOT_ROOT 双保险
     $env:ASTRBOT_ROOT = $astrbotRoot
     # 重定向到文件时 Python 会按系统 ANSI 码页（中文 Windows 是 GBK）写，强制 UTF-8
     $env:PYTHONIOENCODING = 'utf-8'
@@ -78,19 +78,73 @@ if (-not (Test-Path -LiteralPath $launcher)) {
     throw "Launcher not found: $launcher"
 }
 
+$account = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_ACCOUNT'
+$qqDataDir = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_DIR'
+$forceDirect = Get-ConfigValue -Config $config -Key 'NAPCAT_FORCE_DIRECT' -Default '1'
+
 $already = Get-CimInstance Win32_Process -Filter "Name='NapCatWinBootMain.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($napcatRoot, [System.StringComparison]::OrdinalIgnoreCase) }
 if ($already) {
     Write-Host "NapCat is already running."
-} else {
-    $account = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_ACCOUNT'
-    if ($account -ne '') {
-        # 传账号给启动器 = OneKey 的快速登录模式，登录态存在时不用再扫码。
-        Start-Process -FilePath $launcher -ArgumentList @($account) -WorkingDirectory $napcatRoot -WindowStyle Hidden
-    } else {
-        Start-Process -FilePath $launcher -WorkingDirectory $napcatRoot -WindowStyle Hidden
+    if ($qqDataDir -ne '') {
+        Write-Warning 'NAPCAT_QQ_DATA_DIR 只在启动时生效；当前进程仍使用旧数据目录，重启 NapCat 后才会切换。'
     }
-    Write-Host "NapCat started."
+} else {
+    $napcatEnvOverrides = @{}
+    if ($qqDataDir -ne '') {
+        if (-not (Test-Path -LiteralPath $qqDataDir)) {
+            New-Item -ItemType Directory -Force -Path $qqDataDir | Out-Null
+        }
+        $qqDataSource = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_SOURCE' -Default (Join-Path $env:USERPROFILE 'Documents\Tencent Files')
+        Initialize-NapCatQQDataDir -Target $qqDataDir -Source $qqDataSource -Account $account | Out-Null
+
+        # 独立 QQ 数据目录：避免本机日常桌面 QQ 升级或登录覆盖机器人号的快速登录记录。
+        $napcatEnvOverrides['NAPCAT_QQ_DATA_DIR'] = $qqDataDir
+        # 同时固定 NapCat 工作目录，避免其把 config/cache 一起搬到数据目录下。
+        $napcatEnvOverrides['NAPCAT_WORKDIR'] = Resolve-NapCatWorkDir -Config $config
+        Write-Host "NapCat QQ data dir: $qqDataDir"
+    }
+
+    $enforceDirect = $forceDirect -notin @('0', 'false', 'False', 'FALSE')
+    if ($enforceDirect) {
+        # 隔离代理环境变量并启用 NAPCAT_PROXY_CLOSE=1，强制 QQ MSF 直连，
+        # 避免代理节点切换或代理出口 IP 触发腾讯“登录已失效”风控踢线。
+        foreach ($proxyKey in @('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy')) {
+            $napcatEnvOverrides[$proxyKey] = $null
+        }
+        $napcatEnvOverrides['NO_PROXY'] = '*'
+        $napcatEnvOverrides['no_proxy'] = '*'
+        $napcatEnvOverrides['NAPCAT_PROXY_CLOSE'] = '1'
+    }
+
+    $savedEnv = @{}
+    foreach ($envKey in $napcatEnvOverrides.Keys) {
+        $savedEnv[$envKey] = [System.Environment]::GetEnvironmentVariable($envKey, 'Process')
+        [System.Environment]::SetEnvironmentVariable($envKey, $napcatEnvOverrides[$envKey], 'Process')
+    }
+
+    # 保留 NapCat 控制台输出，掉线或登录失败时可直接排查原因。
+    $napcatOutLog = Join-Path $napcatRoot 'napcat-run.out.log'
+    $napcatErrLog = Join-Path $napcatRoot 'napcat-run.err.log'
+    try {
+        if ($account -ne '') {
+            # 传账号给启动器 = OneKey 的快速登录模式，登录态存在时不用再扫码。
+            Start-Process -FilePath $launcher -ArgumentList @($account) -WorkingDirectory $napcatRoot -WindowStyle Hidden `
+                -RedirectStandardOutput $napcatOutLog -RedirectStandardError $napcatErrLog
+        } else {
+            Start-Process -FilePath $launcher -WorkingDirectory $napcatRoot -WindowStyle Hidden `
+                -RedirectStandardOutput $napcatOutLog -RedirectStandardError $napcatErrLog
+        }
+    } finally {
+        foreach ($envKey in $savedEnv.Keys) {
+            [System.Environment]::SetEnvironmentVariable($envKey, $savedEnv[$envKey], 'Process')
+        }
+    }
+    if ($enforceDirect) {
+        Write-Host "NapCat started (direct connection enforced; log: $napcatOutLog)."
+    } else {
+        Write-Host "NapCat started (log: $napcatOutLog)."
+    }
 }
 
 $webuiHost = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_HOST' -Default '127.0.0.1'
