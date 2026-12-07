@@ -8,7 +8,7 @@
 | 组件 | 来源 | 许可证 | 本项目如何处理 |
 |---|---|---|---|
 | AstrBot | <https://github.com/AstrBotDevs/AstrBot> | AGPL-3.0 | 只安装官方 PyPI 包，不修改源码 |
-| astrbot_plugin_jx3 | <https://github.com/qsc20001102/astrbot_plugin_jx3> | AGPL-3.0 | 使用上游 `v3.5.5@85c4752`；保留原作者、上游链接、`LICENSE` 与版权声明 |
+| astrbot_plugin_jx3 | <https://github.com/qsc20001102/astrbot_plugin_jx3> | AGPL-3.0 | 使用上游 `v3.7.1@da48579` 仓库快照；保留原作者、上游链接、`LICENSE` 与版权声明 |
 | NapCatQQ | <https://github.com/NapNeko/NapCatQQ> | Limited Redistribution License（非开源） | **不修改**，只按原样运行 |
 | JX3API | <https://www.jx3api.com/> | 按其官网条款 | 只调用接口，不复制数据 |
 | JX3BOX | <https://www.jx3box.com/> | 按其官网条款 | 只调用接口 |
@@ -36,9 +36,9 @@
 
 - AstrBot 与 `astrbot_plugin_jx3` 都是 AGPL-3.0。再分发本仓库时，请保留
   根目录 `LICENSE`、`plugins/astrbot_plugin_jx3/LICENSE` 与相关版权声明，
-  并按 AGPL 提供对应源码。`plugins/astrbot_plugin_jx3/` 是上游 v3.5.5 快照，
-  原作者信息与上游链接均保留；安装脚本从上游
-  `85c4752` 固定提交下载。
+  并按 AGPL 提供对应源码。`plugins/astrbot_plugin_jx3/` 是上游
+  `v3.7.1`（提交 `da48579`）快照，原作者信息与上游链接均保留；安装脚本直接从
+  仓库内快照原样复制安装。
 - NapCat 采用 Limited Redistribution License，条款禁止修改（modification），
   只允许按原样使用 / 分发。请不要修改、patch 或重新打包 NapCat。
 - JX3API、JX3BOX、LLM 服务的可用性、数据准确性与计费规则由各自提供方决定，
