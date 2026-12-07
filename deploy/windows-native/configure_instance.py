@@ -60,6 +60,7 @@ def configure_astrbot(
     root: Path,
     *,
     jx3_token: str,
+    jx3_token_lv1: str = "",
     llm_key: str,
     llm_base_url: str,
     llm_model: str,
@@ -185,12 +186,17 @@ def configure_astrbot(
     prefix["follow_astrbot_wake"] = False
     prefix["enable"] = False
     prefix["text"] = prefix.get("text") or "剑三"
-    plugin_config["jx3api_token"] = jx3_token
+    # 上游 v3.7.0+ 使用 LV1/LV2 双令牌配置；仅填 LV2 时 LV1 接口会自动回退到 LV2。
+    plugin_config["jx3api_token_lv1"] = (
+        jx3_token_lv1 if jx3_token_lv1 else str(plugin_config.get("jx3api_token_lv1") or "")
+    )
+    plugin_config["jx3api_token_lv2"] = jx3_token
     plugin_config["jx3api_ticket"] = plugin_config.get("jx3api_ticket") or ""
     plugin_config["jx3api_wss"] = plugin_config.get("jx3api_wss") or DEFAULT_JX3_WSS
     plugin_config["jx3api_wss_token"] = plugin_config.get("jx3api_wss_token") or ""
     plugin_config["tls_verify"] = True
-    # 清理旧版本遗留字段；features 是插件功能开关，必须保留。
+    # 清理旧版本遗留字段（功能开关现由插件本地 SQLite 管理，不受本配置影响）。
+    plugin_config.pop("jx3api_token", None)
     plugin_config.pop("llm_only_on_wake", None)
     plugin_config.pop("pz_current_zlp", None)
     plugin_config.setdefault(
@@ -261,7 +267,17 @@ def seed_persona(root: Path, persona_file: Path) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="配置 AstrBot 的 JX3 机器人实例")
     parser.add_argument("--root", required=True, help="AstrBot 实例根目录")
-    parser.add_argument("--jx3-token", default=os.environ.get("JX3_SETUP_JX3_TOKEN", ""))
+    parser.add_argument(
+        "--jx3-token",
+        "--jx3-token-lv2",
+        dest="jx3_token",
+        default=os.environ.get("JX3_SETUP_JX3_TOKEN_LV2")
+        or os.environ.get("JX3_SETUP_JX3_TOKEN", ""),
+    )
+    parser.add_argument(
+        "--jx3-token-lv1",
+        default=os.environ.get("JX3_SETUP_JX3_TOKEN_LV1", ""),
+    )
     parser.add_argument("--llm-key", default=os.environ.get("JX3_SETUP_LLM_KEY", ""))
     parser.add_argument("--llm-base-url", default=DEFAULT_LLM_BASE_URL)
     parser.add_argument("--llm-model", default=DEFAULT_LLM_MODEL)
@@ -287,14 +303,15 @@ def main() -> int:
             seed_persona(root, args.persona_file)
         return 0
 
-    if not args.jx3_token:
-        raise SystemExit("缺少 JX3API Token；请通过 --jx3-token 或环境变量传入。")
+    if not args.jx3_token and not args.jx3_token_lv1:
+        raise SystemExit("缺少 JX3API Token；请通过 --jx3-token（或 --jx3-token-lv1）或环境变量传入。")
     if not args.onebot_token:
         raise SystemExit("缺少 OneBot WS Token。")
 
     configure_astrbot(
         root,
         jx3_token=args.jx3_token,
+        jx3_token_lv1=args.jx3_token_lv1,
         llm_key=args.llm_key,
         llm_base_url=args.llm_base_url,
         llm_model=args.llm_model,

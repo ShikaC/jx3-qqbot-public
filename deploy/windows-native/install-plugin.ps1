@@ -14,12 +14,7 @@ try {
     # 输出被重定向时设置可能失败，忽略即可
 }
 
-# Windows PowerShell 5.1 默认可能只用 TLS 1.0，下载 GitHub 会失败。
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-} catch {
-    # 旧系统不支持时忽略，后续下载失败会给出提示
-}
+# Windows PowerShell 5.1 下重定向或控制台输出统一按 UTF-8 处理。
 
 if ([string]::IsNullOrWhiteSpace($EnvFile)) {
     $EnvFile = Join-Path $PSScriptRoot '.env'
@@ -79,18 +74,32 @@ if (Test-Path -LiteralPath $targetDir) {
 New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
 $excludedTopLevel = @(
     '__pycache__',
-    '.astrbot-plugin',
     '.git',
     '.venv',
-    'data',
-    'tests',
-    '.codex-tmp'
+    'tests'
 )
 Get-ChildItem -LiteralPath $pluginSource -Force |
     Where-Object { $_.Name -notin $excludedTopLevel } |
     ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $targetDir -Recurse -Force
     }
+
+# 保留插件自带种子数据（如 data/kungfu.json），清理可能混入的本地运行残留。
+$targetDataDir = Join-Path $targetDir 'data'
+if (Test-Path -LiteralPath $targetDataDir -PathType Container) {
+    foreach ($runtimeItem in @('cmd_config.json', 't2i_templates', 'temp')) {
+        $runtimePath = Join-Path $targetDataDir $runtimeItem
+        if (Test-Path -LiteralPath $runtimePath) {
+            $safePath = Assert-UnderRoot -Path $runtimePath -Root $targetDir -Label '运行残留'
+            Remove-Item -LiteralPath $safePath -Recurse -Force
+        }
+    }
+}
+
+$kungfuSeed = Join-Path $targetDir 'data\kungfu.json'
+if (-not (Test-Path -LiteralPath $kungfuSeed -PathType Leaf)) {
+    throw "安装后的插件缺少必需的心法种子文件：$kungfuSeed"
+}
 
 # 嵌套目录可能带有运行缓存，安装快照只保留插件源码与资源。
 Get-ChildItem -LiteralPath $targetDir -Recurse -Directory -Force |
