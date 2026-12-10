@@ -33,7 +33,7 @@ body:
     id: environment
     attributes:
       label: 运行环境
-      description: Windows 版本、AstrBot 版本、插件版本或提交、NapCat 版本
+      description: Windows 版本、AstrBot 版本、插件版本或提交、LuckyLilliaBot 版本
     validations:
       required: true
 

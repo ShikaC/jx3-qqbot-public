@@ -37,69 +37,6 @@ function Get-ConfigValue {
     return $Default
 }
 
-function Resolve-NapCatConfigDir {
-    param([Parameter(Mandatory = $true)][hashtable]$Config)
-
-    $configured = Get-ConfigValue -Config $Config -Key 'NAPCAT_CONFIG_DIR'
-    if ($configured -ne '' -and (Test-Path -LiteralPath $configured)) { return $configured }
-
-    $root = Get-ConfigValue -Config $Config -Key 'NAPCAT_ROOT'
-    if ($root -eq '' -or -not (Test-Path -LiteralPath $root)) {
-        throw "NAPCAT_ROOT not found: $root. Run the OneKey installer or edit .env."
-    }
-
-    $found = Get-ChildItem -LiteralPath $root -Recurse -Directory -Filter 'config' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match '\\napcat\\config$' } |
-        Select-Object -First 1
-    if (-not $found) {
-        throw "Could not find napcat/config under $root."
-    }
-    return $found.FullName
-}
-
-function Resolve-NapCatWorkDir {
-    param([Parameter(Mandatory = $true)][hashtable]$Config)
-
-    $configured = Get-ConfigValue -Config $Config -Key 'NAPCAT_WORKDIR'
-    if ($configured -ne '' -and (Test-Path -LiteralPath $configured)) { return $configured }
-
-    # NapCat 的工作目录即 config 的父目录。显式固定它，避免启用独立
-    # NAPCAT_QQ_DATA_DIR 后把 config/cache 一起迁移到数据目录。
-    return (Split-Path -Parent (Resolve-NapCatConfigDir -Config $Config))
-}
-
-function Initialize-NapCatQQDataDir {
-    # 首次启用独立 QQ 数据目录时，优先迁移全局登录库和机器人号本地数据；
-    # 目标目录已初始化时跳过，日常桌面 QQ 不再覆盖机器人登录态。
-    param(
-        [Parameter(Mandatory = $true)][string]$Target,
-        [Parameter(Mandatory = $true)][string]$Source,
-        [string]$Account
-    )
-
-    if (Test-Path -LiteralPath (Join-Path $Target 'nt_qq\global')) { return $false }
-    if (-not (Test-Path -LiteralPath $Source)) { return $false }
-
-    $globalSource = Join-Path $Source 'nt_qq\global'
-    if (-not (Test-Path -LiteralPath $globalSource)) { return $false }
-
-    Write-Host "Migrating NapCat QQ data: $Source -> $Target"
-    $globalTarget = Join-Path $Target 'nt_qq\global'
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $globalTarget) | Out-Null
-    Copy-Item -LiteralPath $globalSource -Destination $globalTarget -Recurse -Force
-
-    if ($Account -ne '') {
-        $accountSource = Join-Path $Source "$Account\nt_qq"
-        if (Test-Path -LiteralPath $accountSource) {
-            $accountTarget = Join-Path $Target "$Account\nt_qq"
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $accountTarget) | Out-Null
-            Copy-Item -LiteralPath $accountSource -Destination $accountTarget -Recurse -Force
-        }
-    }
-
-    return $true
-}
-
 function Write-JsonFile {
     param(
         [Parameter(Mandatory = $true)][string]$Path,

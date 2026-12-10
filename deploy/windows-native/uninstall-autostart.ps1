@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$TaskName = 'JX3QQBot-NapCat'
+    [string]$TaskName = 'JX3QQBot-LuckyLillia'
 )
 
 $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue

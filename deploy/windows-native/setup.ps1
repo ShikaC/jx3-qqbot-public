@@ -7,15 +7,16 @@ param(
     [string]$LlmBaseUrl = 'https://api.deepseek.com/v1',
     [string]$LlmModel = 'deepseek-flash',
     [string]$LlmProvider = 'deepseek',
-    [string]$NapCatRoot,
+    [string]$LuckyLilliaRoot,
     [string]$PipIndexUrl = 'https://pypi.tuna.tsinghua.edu.cn/simple',
     [int]$DashboardPort = 6185,
     [int]$OneBotPort = 6199,
+    [int]$LuckyLilliaPort = 3080,
     [switch]$Reconfigure,
     [switch]$NoStart,
     [switch]$CheckOnly,
     [switch]$NoOpenBrowser,
-    [switch]$SkipNapCatDownload
+    [switch]$SkipLuckyLilliaDownload
 )
 
 Set-StrictMode -Version Latest
@@ -276,83 +277,56 @@ function Ensure-AstrBotInstance {
     }
 }
 
-function Find-NapCatBootRoot {
-    param([Parameter(Mandatory = $true)][string]$SearchRoot)
-    $candidates = Get-ChildItem -LiteralPath $SearchRoot -Recurse -Filter 'NapCatWinBootMain.exe' -File -ErrorAction SilentlyContinue
-    if (-not $candidates) { return '' }
-
-    # OneKey 解压出的 bootmain 子目录也有同名引导器，但旁边没有 QQ.exe，不能直接运行；
-    # 真正可运行的是 QQ.exe 与 NapCatWinBootMain.exe 同目录的 NapCat.x.x.Shell 目录。
-    $runnable = $candidates |
-        Where-Object { Test-Path -LiteralPath (Join-Path $_.Directory.FullName 'QQ.exe') } |
-        Select-Object -First 1
-    if ($runnable) { return $runnable.Directory.FullName }
-
-    # 没有带 QQ.exe 的候选时退回第一个，便于用户看到问题后自行处理。
-    return @($candidates)[0].Directory.FullName
-}
-
-function Resolve-NapCatRoot {
+function Resolve-LuckyLilliaRoot {
     param(
         [string]$ParamRoot,
         [string]$ConfiguredRoot
     )
-    foreach ($candidate in @($ParamRoot, $ConfiguredRoot)) {
+    $defaultRoot = Join-Path $runtimeRoot 'luckylillia'
+    foreach ($candidate in @($ParamRoot, $ConfiguredRoot, $defaultRoot)) {
         if ([string]::IsNullOrWhiteSpace($candidate) -or -not (Test-Path -LiteralPath $candidate)) {
             continue
         }
-        $resolved = Find-NapCatBootRoot -SearchRoot $candidate
-        if ($resolved -ne '') { return $resolved }
+        $cliExe = Join-Path $candidate 'LuckyLillia-CLI.exe'
+        $deskExe = Join-Path $candidate 'LuckyLillia.exe'
+        if ((Test-Path -LiteralPath $cliExe) -or (Test-Path -LiteralPath $deskExe)) {
+            return (Resolve-Path -LiteralPath $candidate).Path
+        }
     }
     return ''
 }
 
-function Install-NapCat {
-    Write-Step '下载并安装 NapCat（会一并下载 QQ 协议端，约 300~400 MB）'
-    $zip = Join-Path $downloadRoot 'NapCat.Shell.Windows.OneKey.zip'
-    # 固定版本并校验 SHA-256；digest 来自 NapCatQQ 官方 GitHub Release 的资产元数据。
-    $napcatVersion = 'v4.18.42'
-    $napcatSha256 = '46c3ec155aa61f12e89bbf97013a21243d00b0019b5565992a88852d7627f39c'
+function Install-LuckyLillia {
+    Write-Step '下载并安装 LuckyLilliaBot（CLI）'
+    $targetRoot = Join-Path $runtimeRoot 'luckylillia'
+    New-Item -ItemType Directory -Path $targetRoot -Force | Out-Null
+
+    # 固定版本并校验 SHA-256；digest 来自 LuckyLilliaBot 官方 GitHub Release 资产元数据。
+    $llVersion = 'v9.0.13'
+    $llSha256 = '6c4a9891ff62583ab1793bdb26ccda16218834b711617c6de24fbf3deb633b6b'
+    $cliZip = Join-Path $downloadRoot "LuckyLillia-CLI-win-x64-$llVersion.zip"
+    $officialUrl = "https://github.com/LuckyLilliaDev/LuckyLilliaBot/releases/download/$llVersion/LuckyLillia-CLI-win-x64.zip"
     Invoke-Download -Urls @(
-        "https://github.com/NapNeko/NapCatQQ/releases/download/$napcatVersion/NapCat.Shell.Windows.OneKey.zip"
-    ) -OutFile $zip -Sha256 $napcatSha256
+        $officialUrl,
+        "https://ghfast.top/$officialUrl"
+    ) -OutFile $cliZip -Sha256 $llSha256
+    Expand-Archive -LiteralPath $cliZip -DestinationPath $targetRoot -Force
 
-    $extractRoot = Join-Path $runtimeRoot 'napcat-installer'
-    if (Test-Path -LiteralPath $extractRoot) {
-        [System.IO.Directory]::Delete($extractRoot, $true)
-    }
-    New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
-    Expand-Archive -LiteralPath $zip -DestinationPath $extractRoot -Force
-
-    $installer = Join-Path $extractRoot 'NapCatInstaller.exe'
-    if (-not (Test-Path -LiteralPath $installer)) {
-        throw "OneKey 压缩包内没有 NapCatInstaller.exe：$extractRoot"
-    }
-
-    Write-Host '运行 NapCat OneKey 安装器；安装期间不要关闭窗口。'
-    $proc = Start-Process -FilePath 'cmd.exe' `
-        -ArgumentList @('/c', 'echo.|NapCatInstaller.exe') `
-        -WorkingDirectory $extractRoot `
-        -Wait -PassThru -WindowStyle Hidden
-    if ($proc.ExitCode -ne 0) {
-        throw "NapCat 安装器退出码：$($proc.ExitCode)"
-    }
-
-    $resolvedRoot = Find-NapCatBootRoot -SearchRoot $extractRoot
-    if ($resolvedRoot -eq '') {
-        throw "没有找到 NapCatWinBootMain.exe。请手动打开 $extractRoot 里的 NapCatInstaller.exe，然后用 -NapCatRoot 指定安装目录。"
-    }
-    return $resolvedRoot
+    return (Resolve-Path -LiteralPath $targetRoot).Path
 }
 
 function Write-SetupEnv {
     param(
-        [Parameter(Mandatory = $true)][string]$NapCatRootPath,
-        [Parameter(Mandatory = $true)][string]$QqDataDirPath,
-        [Parameter(Mandatory = $true)][string]$ForceDirectValue,
-        [Parameter(Mandatory = $true)][string]$AntiDetectValue,
-        [string]$QqAccountValue = '',
-        [Parameter(Mandatory = $true)][string]$WebUiToken,
+        [Parameter(Mandatory = $true)][string]$LuckyLilliaRootPath,
+        [Parameter(Mandatory = $true)][string]$LauncherMode,
+        [Parameter(Mandatory = $true)][string]$WebUiHost,
+        [Parameter(Mandatory = $true)][int]$WebUiPort,
+        [Parameter(Mandatory = $true)][string]$InstanceName,
+        [Parameter(Mandatory = $true)][string]$NtqqMode,
+        [Parameter(Mandatory = $true)][string]$NtqqProtocol,
+        [string]$SignCdnValue = '',
+        [string]$QqPathValue = '',
+        [string]$AuthTokenValue = '',
         [Parameter(Mandatory = $true)][string]$OneBotToken,
         [Parameter(Mandatory = $true)][int]$OneBotPort,
         [Parameter(Mandatory = $true)][string]$AstrBotRootPath,
@@ -364,16 +338,17 @@ function Write-SetupEnv {
     $lines = @(
         '# 由 setup.ps1 生成；包含本机凭据，不要提交到 Git。',
         '',
-        '# --- NapCat ---',
-        "NAPCAT_ROOT=$NapCatRootPath",
-        'NAPCAT_CONFIG_DIR=',
-        "NAPCAT_QQ_DATA_DIR=$QqDataDirPath",
-        "NAPCAT_FORCE_DIRECT=$ForceDirectValue",
-        "NAPCAT_ANTI_DETECT=$AntiDetectValue",
-        'NAPCAT_WEBUI_HOST=127.0.0.1',
-        'NAPCAT_WEBUI_PORT=6099',
-        "NAPCAT_WEBUI_TOKEN=$WebUiToken",
-        "NAPCAT_QQ_ACCOUNT=$QqAccountValue",
+        '# --- LuckyLilliaBot ---',
+        "LUCKYLILLIA_ROOT=$LuckyLilliaRootPath",
+        "LUCKYLILLIA_LAUNCHER=$LauncherMode",
+        "LUCKYLILLIA_WEBUI_HOST=$WebUiHost",
+        "LUCKYLILLIA_WEBUI_PORT=$WebUiPort",
+        "LUCKYLILLIA_INSTANCE=$InstanceName",
+        "LUCKYLILLIA_NTQQ_MODE=$NtqqMode",
+        "LUCKYLILLIA_NTQQ_PROTOCOL=$NtqqProtocol",
+        "LUCKYLILLIA_SIGN_CDN=$SignCdnValue",
+        "LUCKYLILLIA_QQ_PATH=$QqPathValue",
+        "LUCKYLILLIA_AUTH_TOKEN=$AuthTokenValue",
         '',
         '# --- OneBot v11 ---',
         "ONEBOT_WS_URL=ws://127.0.0.1:$OneBotPort/ws",
@@ -429,19 +404,20 @@ if (Test-Path -LiteralPath $EnvFile) {
 
 $astrbotRoot = Get-ConfigValue -Config $config -Key 'ASTRBOT_ROOT' -Default $astrbotRootDefault
 $astrbotRoot = [System.IO.Path]::GetFullPath($astrbotRoot)
-$napcatConfigured = Get-ConfigValue -Config $config -Key 'NAPCAT_ROOT'
-$qqDataDir = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_DIR' -Default (Join-Path $runtimeRoot 'qq-data')
-$qqDataDir = [System.IO.Path]::GetFullPath($qqDataDir)
-$napcatForceDirect = Get-ConfigValue -Config $config -Key 'NAPCAT_FORCE_DIRECT' -Default '1'
-$napcatAntiDetect = Get-ConfigValue -Config $config -Key 'NAPCAT_ANTI_DETECT' -Default '1'
-$napcatQqAccount = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_ACCOUNT'
-$webuiToken = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_TOKEN'
+$llConfigured = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_ROOT'
+$llLauncher = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_LAUNCHER' -Default 'cli'
+$llWebuiHost = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_WEBUI_HOST' -Default '127.0.0.1'
+$llInstance = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_INSTANCE' -Default 'default'
+$llNtqqMode = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_MODE' -Default 'direct'
+$llNtqqProtocol = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_PROTOCOL' -Default 'linux'
+$llSignCdn = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_SIGN_CDN'
+$llQqPath = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_QQ_PATH'
+$llAuthToken = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_AUTH_TOKEN'
 $onebotToken = Get-ConfigValue -Config $config -Key 'ONEBOT_WS_TOKEN'
 $dashboardUsername = Get-ConfigValue -Config $config -Key 'ASTRBOT_DASHBOARD_USERNAME' -Default 'astrbot'
 $dashboardPassword = Get-ConfigValue -Config $config -Key 'ASTRBOT_DASHBOARD_PASSWORD'
 $hadDashboardPassword = -not [string]::IsNullOrWhiteSpace($dashboardPassword)
 
-if ($Reconfigure -or [string]::IsNullOrWhiteSpace($webuiToken)) { $webuiToken = New-RandomHex -Bytes 16 }
 if ($Reconfigure -or [string]::IsNullOrWhiteSpace($onebotToken)) { $onebotToken = New-RandomHex -Bytes 16 }
 if ($Reconfigure -or [string]::IsNullOrWhiteSpace($dashboardPassword)) { $dashboardPassword = New-DashboardPassword }
 
@@ -457,6 +433,12 @@ if ($configuredOneBotPort) {
 } else {
     $onebotPort = Get-FreePort -Preferred $OneBotPort
 }
+$configuredLlWebuiPort = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_WEBUI_PORT'
+if ($configuredLlWebuiPort) {
+    $llWebuiPort = [int]$configuredLlWebuiPort
+} else {
+    $llWebuiPort = Get-FreePort -Preferred $LuckyLilliaPort
+}
 
 # --- 只做环境检查（不写任何文件、不启动服务） ---
 if ($CheckOnly) {
@@ -464,11 +446,12 @@ if ($CheckOnly) {
     Write-Step '环境检查结果'
     Write-Host "项目目录：$repoRoot"
     Write-Host "AstrBot 实例：$astrbotRoot"
-    Write-Host "NapCat 目录：$(if ($napcatConfigured) { $napcatConfigured } else { '未配置' })"
+    Write-Host "LuckyLilliaBot 目录：$(if ($llConfigured) { $llConfigured } else { '未配置' })"
     Write-Host "系统 Python：$(if ($launcher) { $launcher.Exe } else { '未找到 3.10+（安装时会自动下载）' })"
     Write-Host "Python 虚拟环境：$(if (Test-Path -LiteralPath $venvPython) { '已存在' } else { '未创建' })"
     Write-Host "Dashboard 端口：$dashboardPort"
     Write-Host "OneBot 端口：$onebotPort"
+    Write-Host "LuckyLillia WebUI 端口：$llWebuiPort"
     return
 }
 
@@ -551,24 +534,28 @@ if ($LASTEXITCODE -ne 0 -or -not $astrbotVersion -or $astrbotVersion.Trim() -ne 
 Write-Step '准备 AstrBot 实例'
 Ensure-AstrBotInstance -Password $dashboardPassword -ForcePassword:($Reconfigure -or -not $hadDashboardPassword)
 
-# --- NapCat ---
-$resolvedNapCatRoot = Resolve-NapCatRoot -ParamRoot $NapCatRoot -ConfiguredRoot $napcatConfigured
-if (-not $resolvedNapCatRoot) {
-    if ($SkipNapCatDownload) {
-        throw "没有找到可用的 NapCat。请手动安装后，用 -NapCatRoot 指定目录。"
+# --- LuckyLilliaBot ---
+$resolvedLlRoot = Resolve-LuckyLilliaRoot -ParamRoot $LuckyLilliaRoot -ConfiguredRoot $llConfigured
+if (-not $resolvedLlRoot) {
+    if ($SkipLuckyLilliaDownload) {
+        throw '没有找到可用的 LuckyLilliaBot。请手动安装后，用 -LuckyLilliaRoot 指定目录。'
     }
-    $resolvedNapCatRoot = Install-NapCat
+    $resolvedLlRoot = Install-LuckyLillia
 }
 
 # --- 写配置、同步插件 ---
 Write-Step '写入本机部署配置'
 Write-SetupEnv `
-    -NapCatRootPath $resolvedNapCatRoot `
-    -QqDataDirPath $qqDataDir `
-    -ForceDirectValue $napcatForceDirect `
-    -AntiDetectValue $napcatAntiDetect `
-    -QqAccountValue $napcatQqAccount `
-    -WebUiToken $webuiToken `
+    -LuckyLilliaRootPath $resolvedLlRoot `
+    -LauncherMode $llLauncher `
+    -WebUiHost $llWebuiHost `
+    -WebUiPort $llWebuiPort `
+    -InstanceName $llInstance `
+    -NtqqMode $llNtqqMode `
+    -NtqqProtocol $llNtqqProtocol `
+    -SignCdnValue $llSignCdn `
+    -QqPathValue $llQqPath `
+    -AuthTokenValue $llAuthToken `
     -OneBotToken $onebotToken `
     -OneBotPort $onebotPort `
     -AstrBotRootPath $astrbotRoot `
@@ -590,7 +577,7 @@ if ($NoStart) {
     return
 }
 
-Write-Step '启动 AstrBot 与 NapCat'
+Write-Step '启动 AstrBot 与 LuckyLilliaBot'
 & (Join-Path $PSScriptRoot 'start.ps1') -EnvFile $EnvFile -OpenBrowser:(!$NoOpenBrowser)
 
 $dashboardReady = $false
@@ -618,9 +605,9 @@ Write-Host ''
 Write-Host '========================================' -ForegroundColor Green
 Write-Host ' 安装完成，接下来只需要做两件事：' -ForegroundColor Green
 Write-Host '========================================' -ForegroundColor Green
-Write-Host "1. 用 QQ 小号在 NapCat 登录页扫码（地址见上方 start.ps1 打印的登录页）："
-Write-Host "   http://127.0.0.1:6099/webui?token=$webuiToken"
-Write-Host "2. 在 QQ 群里发送：绑定区服 梦江南"
+Write-Host '1. 在 LuckyLilliaBot WebUI 填入 Auth Token（从 https://auth.luckylillia.com 获取）并用 QQ 小号扫码登录：'
+Write-Host "   http://${llWebuiHost}:${llWebuiPort}"
+Write-Host '2. 在 QQ 群里发送：绑定区服 梦江南'
 Write-Host ''
 Write-Host "AstrBot 管理后台：http://127.0.0.1:$dashboardPort"
 Write-Host "后台账号：$dashboardUsername"

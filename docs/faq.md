@@ -9,7 +9,7 @@
 | LLM API | 按 token 计费 | 20 多人小群通常每月几元级 |
 | 主机 | 用自己的 Windows 电脑 | 边际成本 0 |
 
-没有必须付费的其它依赖：AstrBot、插件、NapCat 都免费。
+没有必须付费的其它依赖：AstrBot、插件、LuckyLilliaBot 都免费。
 
 ## 2. 次数会过期吗？
 
@@ -28,16 +28,16 @@ JX3API 的充值页按「次数」售卖，令牌查询接口会显示「已用 
 
 ## 4. 非官方 QQ 机器人有封号风险吗？
 
-有风险，且没有官方公布的封号率。NapCat 仓库里出现过账号被踢下线、
+有风险，且没有官方公布的封号率。各类非官方 QQ 协议端均出现过账号被踢下线、
 群消息功能被临时限制、新号反复风控等案例。
 
 降低风险的做法（不保证 100% 安全）：
 
 - 用有正常使用记录、已绑手机的老号，不要用刚注册的小号。
 - 让机器人长期稳定在线，出口 IP 与 QQ 登录 IP 尽量一致（本机部署天然满足）。
-- **保持 QQ 流量直连**：部署脚本默认通过 `NAPCAT_FORCE_DIRECT=1` 隔离代理环境变量并启用 `NAPCAT_PROXY_CLOSE=1`；如果本机开启了 TUN 模式或全局代理软件，仍需在代理规则里将 `QQ.exe`、`NapCatWinBootMain.exe` 及 `qq.com` / `tencent.com` 设为直连（`DIRECT`），避免出口 IP 变动触发“登录已失效”。
-- **隔离数据目录与开启反检测**：部署脚本默认配置独立 `NAPCAT_QQ_DATA_DIR`（`.runtime\qq-data`）避免日常桌面 QQ 覆盖登录态，并在 `setup-napcat.ps1` 自动开启 Windows 无头反检测与自动对时（`NAPCAT_ANTI_DETECT=1`）。
-- **避免同号多端同时登录**：尽量不要在手机或其他电脑同时登录该机器人小号；如登录 2～3 小时仍频繁收到 `KickedOffLine`（登录已失效），请先停止进程避免通宵循环刷二维码，让小号冷静 24～48 小时后再试，或考虑改用 NapCat Framework 有头模式。
+- **避免代理出口 IP 频繁波动**：如本机开启了 TUN 模式或全局代理软件，建议在代理规则里将 `qq.com` / `tencent.com` 设为直连（`DIRECT`），避免出口 IP 变动触发掉线或风控。
+- **采用独立纯协议模式且不做自动重登**：本项目默认使用 LuckyLilliaBot 纯协议模式（`LUCKYLILLIA_NTQQ_MODE=direct`），不会注入或干扰本机日常桌面 QQ；部署脚本也不会传递自动登录参数或启用自动看门狗，避免无人工介入时高频重试触发风控。
+- **避免同号多端同时登录**：尽量不要在手机或其他电脑同时登录该机器人小号；如频繁掉线或遇到验证提示，请先停止进程让小号冷静 24～48 小时后再在 WebUI 手动扫码登录。
 - 控制频率：不要秒回、不要群发、不要主动加好友。
 - 只在自己小群里用，不做大规模拉群。
 - 不要把机器人当成唯一联系方式。
@@ -52,7 +52,7 @@ JX3API 的充值页按「次数」售卖，令牌查询接口会显示「已用 
 |---|---|
 | [AstrBotDevs/AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架，自带 WebUI、LLM 接入、插件系统 |
 | [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（v3.7.1） |
-| [NapNeko/NapCatQQ](https://github.com/NapNeko/NapCatQQ) | QQ 协议端（非官方），实现 OneBot v11 |
+| [LuckyLilliaDev/LuckyLilliaBot](https://github.com/LuckyLilliaDev/LuckyLilliaBot) | QQ 协议端（非官方），支持纯协议 NTQQ 与 OneBot v11 |
 
 本仓库额外做了：Windows 一键安装脚本、默认群友人格、AstrBot 整合配置，
 并内置上游已验证的插件快照（含逐条功能开关与 LV1/LV2 双令牌支持）。
@@ -111,7 +111,7 @@ JX3API 把秒级实时推送划进「事件版」，官网写明不在普通购�
 
 本仓库整体按 AGPL-3.0 发布；剑三插件基于 AGPL-3.0 的上游项目修改，
 再分发时需要保留许可证、原作者信息与版权声明，并按 AGPL 提供对应源码。
-NapCat 使用 Limited Redistribution License，**不要修改**，只能按原样运行。
+LuckyLilliaBot 使用 GPL-2.0，本项目按其官方发行包原样独立运行，不修改也不重新打包。
 
 ## 11. 怎么更新剑三插件？
 

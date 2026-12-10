@@ -11,28 +11,26 @@ if ([string]::IsNullOrWhiteSpace($EnvFile)) {
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $config = Read-DotEnv -Path $EnvFile
-$napcatRoot = Get-ConfigValue -Config $config -Key 'NAPCAT_ROOT'
-if ($napcatRoot -eq '' -or -not (Test-Path -LiteralPath $napcatRoot)) {
-    throw "NAPCAT_ROOT not found: $napcatRoot"
-}
-
 $repoRoot = Get-RepoRoot
 $astrbotRoot = Get-ConfigValue -Config $config -Key 'ASTRBOT_ROOT' -Default (Join-Path $repoRoot '.runtime\astrbot')
 $astrbotExe = Get-ConfigValue -Config $config -Key 'ASTRBOT_EXE' -Default (Join-Path $repoRoot '.venv\Scripts\astrbot.exe')
 $dashboardPort = [int](Get-ConfigValue -Config $config -Key 'ASTRBOT_DASHBOARD_PORT' -Default '6185')
 $onebotPort = [int](Get-ConfigValue -Config $config -Key 'ONEBOT_WS_PORT' -Default '6199')
+$onebotUrl = Get-ConfigValue -Config $config -Key 'ONEBOT_WS_URL' -Default "ws://127.0.0.1:${onebotPort}/ws"
 $onebotToken = Get-ConfigValue -Config $config -Key 'ONEBOT_WS_TOKEN'
 if ($onebotToken -eq '') {
     throw 'ONEBOT_WS_TOKEN must not be empty.'
 }
 
-# 1) NapCat 侧：把 OneBot WS 客户端指向本机 AstrBot
-& (Join-Path $PSScriptRoot 'setup-napcat.ps1') -EnvFile $EnvFile
+# 1) LuckyLilliaBot 侧配置对齐（OneBot 11 反向 WS + WebUI 端口 + Auth Token）
+& (Join-Path $PSScriptRoot 'setup-luckylillia.ps1') -EnvFile $EnvFile
 
 # 2) AstrBot 侧：反向 WS 的端口与令牌跟 .env 对齐，两端不一致会连不上
 Sync-AstrBotOneBotConfig -Path (Join-Path $astrbotRoot 'data\cmd_config.json') -Token $onebotToken -Port $onebotPort
 
 # 3) 本机 AstrBot：已在监听就跳过，避免起第二个实例抢端口
+$stdoutLog = Join-Path $astrbotRoot 'astrbot-run.out.log'
+$stderrLog = Join-Path $astrbotRoot 'astrbot-run.err.log'
 if (Test-LocalPort -Port $dashboardPort) {
     Write-Host "AstrBot is already running (port $dashboardPort)."
 } else {
@@ -43,8 +41,6 @@ if (Test-LocalPort -Port $dashboardPort) {
         throw "AstrBot executable not found: $astrbotExe. Set ASTRBOT_EXE in .env."
     }
 
-    $stdoutLog = Join-Path $astrbotRoot 'astrbot-run.out.log'
-    $stderrLog = Join-Path $astrbotRoot 'astrbot-run.err.log'
     # AstrBot 默认拿 CWD 当根目录，显式设 ASTRBOT_ROOT 双保险
     $env:ASTRBOT_ROOT = $astrbotRoot
     # 重定向到文件时 Python 会按系统 ANSI 码页（中文 Windows 是 GBK）写，强制 UTF-8
@@ -60,7 +56,7 @@ if (Test-LocalPort -Port $dashboardPort) {
     Write-Host "AstrBot started (PID $($proc.Id)); log: $stdoutLog"
 }
 
-# 先等 OneBot 端口起来再拉 NapCat，省掉一次必然失败的重连
+# 先等 OneBot 端口起来再拉 LuckyLilliaBot，省掉一次必然失败的重连
 $onebotReady = $false
 for ($i = 0; $i -lt 60; $i++) {
     if (Test-LocalPort -Port $onebotPort) { $onebotReady = $true; break }
@@ -69,128 +65,103 @@ for ($i = 0; $i -lt 60; $i++) {
 if ($onebotReady) {
     Write-Host "OneBot WS is listening on 127.0.0.1:${onebotPort}."
 } else {
-    Write-Warning "AstrBot did not open OneBot port ${onebotPort} within 60s; check $stderrLog"
+    Write-Warning "AstrBot did not open OneBot port ${onebotPort} within 60s; check logs under $astrbotRoot"
 }
 
-# 4) NapCat / QQ
-$launcher = Join-Path $napcatRoot 'NapCatWinBootMain.exe'
-if (-not (Test-Path -LiteralPath $launcher)) {
-    throw "Launcher not found: $launcher"
-}
+# 4) 启动 LuckyLilliaBot
+$llRoot = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_ROOT' -Default (Join-Path $repoRoot '.runtime\luckylillia')
+$llLauncherMode = (Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_LAUNCHER' -Default 'cli').ToLowerInvariant()
+$llWebuiHost = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_WEBUI_HOST' -Default '127.0.0.1'
+$llWebuiPort = [int](Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_WEBUI_PORT' -Default '3080')
+$llInstance = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_INSTANCE' -Default 'default'
+$llNtqqMode = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_MODE' -Default 'direct'
+$llNtqqProtocol = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_PROTOCOL' -Default 'linux'
+$llSignCdn = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_SIGN_CDN' -Default ''
+$llQqPath = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_QQ_PATH' -Default ''
+$llAuthToken = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_AUTH_TOKEN' -Default ''
 
-$account = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_ACCOUNT'
-$qqDataDir = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_DIR'
-$forceDirect = Get-ConfigValue -Config $config -Key 'NAPCAT_FORCE_DIRECT' -Default '1'
+$already = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object {
+        ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($llRoot, [System.StringComparison]::OrdinalIgnoreCase)) -or
+        ($_.CommandLine -and $_.CommandLine.IndexOf($llRoot, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+    })
 
-$already = Get-CimInstance Win32_Process -Filter "Name='NapCatWinBootMain.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($napcatRoot, [System.StringComparison]::OrdinalIgnoreCase) }
-if ($already) {
-    Write-Host "NapCat is already running."
-    if ($qqDataDir -ne '') {
-        Write-Warning 'NAPCAT_QQ_DATA_DIR 只在启动时生效；当前进程仍使用旧数据目录，重启 NapCat 后才会切换。'
+if ($already.Count -gt 0) {
+    Write-Host 'LuckyLilliaBot is already running.'
+} elseif ($llLauncherMode -eq 'desktop') {
+    $desktopExe = Join-Path $llRoot 'LuckyLillia.exe'
+    if (-not (Test-Path -LiteralPath $desktopExe)) {
+        throw "LuckyLillia Desktop launcher not found: $desktopExe"
     }
+    Start-Process -FilePath $desktopExe -WorkingDirectory $llRoot
+    Write-Host "LuckyLilliaBot Desktop started: $desktopExe"
 } else {
-    $napcatEnvOverrides = @{}
-    if ($qqDataDir -ne '') {
-        if (-not (Test-Path -LiteralPath $qqDataDir)) {
-            New-Item -ItemType Directory -Force -Path $qqDataDir | Out-Null
-        }
-        $qqDataSource = Get-ConfigValue -Config $config -Key 'NAPCAT_QQ_DATA_SOURCE' -Default (Join-Path $env:USERPROFILE 'Documents\Tencent Files')
-        Initialize-NapCatQQDataDir -Target $qqDataDir -Source $qqDataSource -Account $account | Out-Null
-
-        # 独立 QQ 数据目录：避免本机日常桌面 QQ 升级或登录覆盖机器人号的快速登录记录。
-        $napcatEnvOverrides['NAPCAT_QQ_DATA_DIR'] = $qqDataDir
-        # 同时固定 NapCat 工作目录，避免其把 config/cache 一起搬到数据目录下。
-        $napcatEnvOverrides['NAPCAT_WORKDIR'] = Resolve-NapCatWorkDir -Config $config
-        Write-Host "NapCat QQ data dir: $qqDataDir"
+    $cliExe = Join-Path $llRoot 'LuckyLillia.exe'
+    if (-not (Test-Path -LiteralPath $cliExe)) {
+        $cliExe = Join-Path $llRoot 'LuckyLillia-CLI.exe'
+    }
+    if (-not (Test-Path -LiteralPath $cliExe)) {
+        throw "LuckyLillia CLI launcher not found under: $llRoot"
     }
 
-    $enforceDirect = $forceDirect -notin @('0', 'false', 'False', 'FALSE')
-    if ($enforceDirect) {
-        # 隔离代理环境变量并启用 NAPCAT_PROXY_CLOSE=1，强制 QQ MSF 直连，
-        # 避免代理节点切换或代理出口 IP 触发腾讯“登录已失效”风控踢线。
-        foreach ($proxyKey in @('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy')) {
-            $napcatEnvOverrides[$proxyKey] = $null
-        }
-        $napcatEnvOverrides['NO_PROXY'] = '*'
-        $napcatEnvOverrides['no_proxy'] = '*'
-        $napcatEnvOverrides['NAPCAT_PROXY_CLOSE'] = '1'
+    # 绝不传 --ntqq-account 自动登录，避免无人工介入时触发腾讯风控。
+    $llArgs = New-Object System.Collections.Generic.List[string]
+    $llArgs.Add("--instance=$llInstance")
+    $llArgs.Add("--webui-port=$llWebuiPort")
+    $llArgs.Add('--plugin')
+    $llArgs.Add('@luckylillia-dev/plugin-nt-protocol')
+    $llArgs.Add('--plugin')
+    $llArgs.Add('@luckylillia-dev/plugin-onebot11')
+    $llArgs.Add("--ntqq-mode=$llNtqqMode")
+    $llArgs.Add("--ntqq-protocol=$llNtqqProtocol")
+    if ($llSignCdn -ne '') {
+        $llArgs.Add("--ntqq-sign-cdn=$llSignCdn")
     }
-
-    $savedEnv = @{}
-    foreach ($envKey in $napcatEnvOverrides.Keys) {
-        $savedEnv[$envKey] = [System.Environment]::GetEnvironmentVariable($envKey, 'Process')
-        [System.Environment]::SetEnvironmentVariable($envKey, $napcatEnvOverrides[$envKey], 'Process')
+    if ($llNtqqMode -eq 'native' -and $llQqPath -ne '') {
+        $llArgs.Add("--ntqq-qq-path=$llQqPath")
     }
+    $llArgs.Add("--onebot-ws-reverse-url=$onebotUrl")
+    $llArgs.Add("--onebot-ws-reverse-token=$onebotToken")
 
-    # 保留 NapCat 控制台输出，掉线或登录失败时可直接排查原因。
-    $napcatOutLog = Join-Path $napcatRoot 'napcat-run.out.log'
-    $napcatErrLog = Join-Path $napcatRoot 'napcat-run.err.log'
+    $llOutLog = Join-Path $llRoot 'luckylillia-run.out.log'
+    $llErrLog = Join-Path $llRoot 'luckylillia-run.err.log'
+    $savedAuth = [System.Environment]::GetEnvironmentVariable('AUTH_TOKEN', 'Process')
     try {
-        if ($account -ne '') {
-            # 传账号给启动器 = OneKey 的快速登录模式，登录态存在时不用再扫码。
-            Start-Process -FilePath $launcher -ArgumentList @($account) -WorkingDirectory $napcatRoot -WindowStyle Hidden `
-                -RedirectStandardOutput $napcatOutLog -RedirectStandardError $napcatErrLog
-        } else {
-            Start-Process -FilePath $launcher -WorkingDirectory $napcatRoot -WindowStyle Hidden `
-                -RedirectStandardOutput $napcatOutLog -RedirectStandardError $napcatErrLog
+        if ($llAuthToken -ne '') {
+            [System.Environment]::SetEnvironmentVariable('AUTH_TOKEN', $llAuthToken, 'Process')
         }
+        $llProc = Start-Process -FilePath $cliExe `
+            -ArgumentList @($llArgs.ToArray()) `
+            -WorkingDirectory $llRoot `
+            -WindowStyle Hidden `
+            -RedirectStandardOutput $llOutLog `
+            -RedirectStandardError $llErrLog `
+            -PassThru
+        Set-Content -LiteralPath (Join-Path $PSScriptRoot '.luckylillia.pid') -Value $llProc.Id
+        Write-Host "LuckyLilliaBot CLI started (PID $($llProc.Id)); log: $llOutLog"
     } finally {
-        foreach ($envKey in $savedEnv.Keys) {
-            [System.Environment]::SetEnvironmentVariable($envKey, $savedEnv[$envKey], 'Process')
-        }
-    }
-    if ($enforceDirect) {
-        Write-Host "NapCat started (direct connection enforced; log: $napcatOutLog)."
-    } else {
-        Write-Host "NapCat started (log: $napcatOutLog)."
+        [System.Environment]::SetEnvironmentVariable('AUTH_TOKEN', $savedAuth, 'Process')
     }
 }
 
-$webuiHost = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_HOST' -Default '127.0.0.1'
-$webuiPort = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_PORT' -Default '6099'
-$webuiToken = Get-ConfigValue -Config $config -Key 'NAPCAT_WEBUI_TOKEN'
-
-$actualPort = $null
-for ($i = 0; $i -lt 30; $i++) {
-    $napcatPids = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-        Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($napcatRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
-        Select-Object -ExpandProperty ProcessId
-    $listen = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
-        Where-Object { $_.OwningProcess -in $napcatPids -and $_.LocalPort -ge 1024 }
-
-    $preferred = $listen | Where-Object { $_.LocalPort -eq [int]$webuiPort }
-    if ($preferred) { $actualPort = $preferred.LocalPort; break }
-
-    foreach ($candidate in ($listen | Sort-Object LocalPort)) {
-        try {
-            $probe = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 `
-                -Uri "http://${webuiHost}:$($candidate.LocalPort)/webui"
-            if ($probe.StatusCode -eq 200) { $actualPort = $candidate.LocalPort; break }
-        } catch { }
+$llReady = $false
+if ($llLauncherMode -ne 'desktop') {
+    for ($i = 0; $i -lt 45; $i++) {
+        if (Test-LocalPort -Port $llWebuiPort) { $llReady = $true; break }
+        Start-Sleep -Seconds 1
     }
-    if ($actualPort) { break }
-    Start-Sleep -Seconds 1
 }
 
 Write-Host ''
-Write-Host "AstrBot WebUI: http://127.0.0.1:${dashboardPort}"
-if ($actualPort) {
-    if ($actualPort -ne [int]$webuiPort) {
-        Write-Warning "Configured port ${webuiPort} was busy; NapCat is listening on ${actualPort}."
-    }
-    Write-Host "NapCat login page: http://${webuiHost}:${actualPort}/webui?token=$webuiToken"
-} else {
-    Write-Warning "NapCat did not open a WebUI port within 30s; check whether it is already logged in."
-    Write-Host "Configured NapCat port: ${webuiPort}"
+Write-Host "AstrBot WebUI:      http://127.0.0.1:${dashboardPort}"
+Write-Host "LuckyLillia WebUI:  http://${llWebuiHost}:${llWebuiPort}"
+if ($llLauncherMode -ne 'desktop' -and -not $llReady) {
+    Write-Warning "LuckyLillia WebUI 尚未在 45s 内就绪（首次运行正在下载 Node.js 与 NTQQ/OneBot11 插件，属正常现象），请查看日志：$llRoot\luckylillia-run.out.log"
 }
-
-if ($OpenBrowser) {
-    $openPort = if ($actualPort) { $actualPort } else { [int]$webuiPort }
+if ($OpenBrowser -and $llLauncherMode -ne 'desktop') {
     try {
-        Start-Process "http://${webuiHost}:${openPort}/webui?token=$webuiToken"
-        Write-Host 'Opened the NapCat login page in the default browser.'
+        Start-Process "http://${llWebuiHost}:${llWebuiPort}"
     } catch {
-        Write-Warning "Could not open the browser automatically: $($_.Exception.Message)"
+        Write-Warning "Could not open browser automatically: $($_.Exception.Message)"
     }
 }

@@ -17,10 +17,11 @@
 </p>
 
 > 拉取仓库 → 双击 `install.cmd` → 填写 JX3API Token（LLM API Key 可选） →
-> 用 QQ 小号扫码登录，即可在 QQ 群查询剑网 3 数据。
+> 在 LuckyLilliaBot WebUI 填写 Auth Token 并用 QQ 小号扫码登录，即可在 QQ 群查询剑网 3 数据。
 
-本项目把 **AstrBot**、剑网 3 查询插件和 **NapCat** 组合成一套可复现的
-Windows 一键部署方案。
+本项目把 **AstrBot**、剑网 3 查询插件和 **LuckyLilliaBot** 组合成一套可复现的
+Windows 一键部署方案。协议端默认使用 LuckyLilliaBot v9+ 的纯协议模式（`direct`），
+不依赖也不注入本机日常桌面 QQ 客户端。
 
 ## 项目状态
 
@@ -65,6 +66,7 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 | 硬件 | 建议 4 核 CPU、8 GB 内存，并能长期开机 |
 | 磁盘 | 预留 3–5 GB |
 | QQ | 建议使用有正常使用记录的小号 |
+| LuckyLillia Auth Token | **必填**，在 [auth.luckylillia.com](https://auth.luckylillia.com) 免费获取（用于 NTQQ 协议插件） |
 | JX3API Token | **必填**，在 [JX3API 官网](https://www.jx3api.com/) 获取 |
 | LLM API Key | 可选；留空时仅启用剑网 3 查询 |
 
@@ -86,13 +88,13 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    - 查找 Python 3.10+，缺失时安装 Python 3.12；
    - 创建 `.venv` 并安装 AstrBot 4.29.4 与插件依赖；
    - 初始化 `.runtime/astrbot` 实例；
-   - 下载并配置 NapCat；
+   - 下载并校验 LuckyLilliaBot CLI（`v9.0.13`）；
    - 生成 `deploy/windows-native/.env`；
    - 从仓库内 `plugins/astrbot_plugin_jx3` 快照安装 v3.7.1 剑三插件；
-   - 写入配置，并启动 AstrBot 与 NapCat。
+   - 写入配置，并启动 AstrBot 与 LuckyLilliaBot。
 
-   首次安装需要下载约 1–2 GB 依赖和 300–400 MB 协议端，耗时取决于网络。
-   安装过程中请勿关闭窗口。
+   首次安装需要下载约 1–2 GB Python 依赖；LuckyLilliaBot 首次启动时会自动拉取
+   Node.js 运行时与 NTQQ / OneBot 11 插件，耗时取决于网络，请勿中途关闭窗口。
 
 3. **填写密钥**
 
@@ -103,10 +105,15 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    | JX3API Token | 是 | 建议填写 LV2 令牌（可覆盖 LV1/LV2 全部查询）；也可后续在后台补充 LV1 令牌 |
    | LLM API Key | 否 | 默认 DeepSeek；直接回车表示不启用 AI 聊天 |
 
-4. **登录 QQ**
+4. **配置 Auth Token 并登录 QQ**
 
-   安装完成后，脚本会打开 NapCat 登录页。使用 QQ 小号扫码登录；登录态会保存在
-   本机，后续启动通常无需重复扫码。
+   安装完成后，脚本会打开 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）。
+   在页面中填入从 [auth.luckylillia.com](https://auth.luckylillia.com) 获取的 Auth Token
+   （也可提前写入 `.env` 中的 `LUCKYLILLIA_AUTH_TOKEN`），然后在左侧「NTQQ 账号登录」
+   使用 QQ 小号扫码登录。
+
+   > 为降低风控风险，部署脚本不会自动传递自动登录参数，也不内置自动重登看门狗；
+   > 登录与掉线恢复统一在 LuckyLilliaBot WebUI 手动完成。
 
 5. **绑定区服并开始使用**
 
@@ -158,13 +165,14 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 | 启动 | 双击 `start.cmd` |
 | 停止 | 双击 `stop.cmd` |
 | 查看状态 | 双击 `status.cmd` |
+| 开启开机自启 | 双击 `enable-autostart.cmd` |
+| 取消开机自启 | 双击 `disable-autostart.cmd` |
 | 环境检查 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -CheckOnly` |
 | 重新配置 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 -Reconfigure` |
 | 获取推栏 Ticket（可选） | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1` |
-| 开机自启 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\install-autostart.ps1` |
 
-默认管理后台地址为 `http://127.0.0.1:6185`，NapCat 登录页默认位于
-`http://127.0.0.1:6099`。端口被占用时，以安装脚本实际输出的地址为准。
+默认管理后台地址为 `http://127.0.0.1:6185`，LuckyLilliaBot WebUI 默认位于
+`http://127.0.0.1:3080`。端口被占用时，以安装脚本实际输出的地址为准。
 
 ## 配置
 
@@ -207,7 +215,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\setup.ps1 `
   -Reconfigure
 ```
 
-NapCat WebUI、OneBot 和后台登录信息保存在 `deploy/windows-native/.env`；
+LuckyLilliaBot、OneBot 和后台登录信息保存在 `deploy/windows-native/.env`；
 JX3API Token 保存在 `.runtime/astrbot/data/config/astrbot_plugin_jx3_config.json`，
 LLM Key 保存在 `.runtime/astrbot/data/cmd_config.json`。上述路径均已被
 `.gitignore` 排除，不要上传、截图或提交这些文件。
@@ -218,8 +226,8 @@ LLM Key 保存在 `.runtime/astrbot/data/cmd_config.json`。上述路径均已�
 QQ 客户端 / QQ 群
         │
         ▼
-    NapCat（QQ 协议端）
-        │  OneBot v11，本机回环 127.0.0.1:6199
+  LuckyLilliaBot（QQ 协议端，默认纯协议 direct 模式）
+        │  OneBot v11 反向 WS，本机回环 127.0.0.1:6199
         ▼
    AstrBot 4.29.4
         ├── 剑网 3 查询插件（仓库内 v3.7.1，含逐条功能开关与双令牌池）
@@ -231,6 +239,7 @@ QQ 客户端 / QQ 群
 ```text
 jx3-qqbot-public/
 ├── install.cmd / start.cmd / stop.cmd / status.cmd
+├── enable-autostart.cmd / disable-autostart.cmd
 ├── deploy/
 │   ├── config/default-persona.txt
 │   └── windows-native/           # Windows 安装、运行与维护脚本
@@ -243,13 +252,12 @@ jx3-qqbot-public/
 ```text
 .venv/                     # Python 虚拟环境
 .runtime/astrbot/          # AstrBot 实例、配置与本地数据库
-.runtime/napcat-installer/ # NapCat OneKey 解压与安装目录
-.runtime/qq-data/          # 机器人独立 QQ 数据目录（与日常桌面 QQ 隔离）
+.runtime/luckylillia/      # LuckyLilliaBot 运行目录、插件与实例数据
 deploy/windows-native/.env
 ```
 
-NapCat 的实际运行目录以 `.env` 中的 `NAPCAT_ROOT` 为准，通常位于
-`.runtime/napcat-installer/NapCat.x.x.Shell/`。
+LuckyLilliaBot 的实际运行目录以 `.env` 中的 `LUCKYLILLIA_ROOT` 为准，默认位于
+`.runtime/luckylillia/`。
 
 ## 注意事项
 
@@ -270,15 +278,17 @@ NapCat 的实际运行目录以 `.env` 中的 `NAPCAT_ROOT` 为准，通常位�
 
 ## 常见问题
 
-**安装很慢？**
+**安装或首次启动很慢？**
 
-首次安装需要下载 Python、AstrBot 依赖和 NapCat。脚本默认使用清华 PyPI 镜像，
-失败时会自动改用官方源。
+首次安装需要下载 Python、AstrBot 依赖和 LuckyLilliaBot CLI；首次启动
+LuckyLilliaBot 时还会自动下载 Node.js 与 NTQQ / OneBot 11 插件。脚本默认使用
+清华 PyPI 镜像，失败时会自动改用官方源。
 
 **机器人不回复？**
 
-依次检查 NapCat 是否已登录、`status.cmd` 中后台端口 `6185` 与 OneBot 端口
-`6199` 是否在监听，以及 AstrBot 后台的 `aiocqhttp` 平台是否已启用。
+依次检查 LuckyLilliaBot WebUI（`http://127.0.0.1:3080`）中 QQ 账号是否已在线、
+`status.cmd` 中后台端口 `6185` / OneBot 端口 `6199` / LuckyLillia WebUI 端口
+`3080` 是否在监听，以及 AstrBot 后台的 `aiocqhttp` 平台是否已启用。
 
 **查询失败？**
 
@@ -287,7 +297,7 @@ NapCat 的实际运行目录以 `.env` 中的 `NAPCAT_ROOT` 为准，通常位�
 **如何卸载？**
 
 先运行 `stop.cmd`，再删除项目目录。如注册过开机自启，先运行
-`deploy/windows-native/uninstall-autostart.ps1`。
+`disable-autostart.cmd`（或 `deploy/windows-native/uninstall-autostart.ps1`）。
 
 更多问题见 [常见问题](docs/faq.md) 与 [使用说明](docs/usage.md)。
 
@@ -295,9 +305,9 @@ NapCat 的实际运行目录以 `.env` 中的 `NAPCAT_ROOT` 为准，通常位�
 
 欢迎提交 Issue 和 Pull Request。提交前请确保：
 
-- 不提交 Token、QQ 登录态、运行日志或本机绝对路径；
+- 不提交 Token、Auth Token、QQ 登录态、运行日志或本机绝对路径；
 - 插件功能改动建议优先向上游提交 PR，或同步更新仓库快照并保持原作者信息与 AGPL-3.0 许可证；
-- 不修改或重新打包 NapCat。
+- 不修改或重新打包 LuckyLilliaBot。
 
 ### 本地检查
 
@@ -323,12 +333,13 @@ WebUI 测试需要 Node.js 18+；测试文件位于 `plugins/astrbot_plugin_jx3/
 |---|---|---|
 | [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架 | AGPL-3.0 |
 | [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.7.1`） | AGPL-3.0 |
-| [NapCatQQ](https://github.com/NapNeko/NapCatQQ) | QQ 协议端，按原样运行 | Limited Redistribution License |
+| [LuckyLilliaBot](https://github.com/LuckyLilliaDev/LuckyLilliaBot) | QQ 协议端（OneBot v11），按官方发行包原样运行 | GPL-2.0 |
 | [JX3API](https://www.jx3api.com/) | 剑网 3 数据接口 | 服务方条款 |
 | [JX3BOX](https://www.jx3box.com/) | 配装数据接口 | 服务方条款 |
 
 本仓库按 **AGPL-3.0** 发布。再分发时请保留根目录 `LICENSE`、插件
-`LICENSE` 及相关版权声明，并按 AGPL 提供对应源码。NapCat 不得修改或重新打包。
+`LICENSE` 及相关版权声明，并按 AGPL 提供对应源码。LuckyLilliaBot 按官方发行包
+独立运行，不修改其源码也不重新打包。
 完整说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 安全问题请按 [SECURITY.md](SECURITY.md) 的私密渠道报告。

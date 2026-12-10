@@ -15,10 +15,9 @@ jx3-qqbot-public/
 ├─ .venv/                         # Python 虚拟环境（AstrBot 装在这里）
 ├─ .runtime/
 │  ├─ astrbot/                    # AstrBot 实例：配置、会话、插件数据库
-│  ├─ napcat-installer/           # NapCat OneKey 解压与安装目录
-│  ├─ qq-data/                    # 机器人独立 QQ 数据目录（与日常桌面 QQ 隔离）
+│  ├─ luckylillia/                # LuckyLilliaBot 运行目录、插件与实例数据
 │  └─ downloads/                  # 安装包缓存
-└─ deploy/windows-native/.env     # 端口、OneBot/WebUI 令牌、后台密码
+└─ deploy/windows-native/.env     # 端口、OneBot 令牌、Auth Token 与后台密码
 ```
 
 ## 2. 日常操作
@@ -27,7 +26,8 @@ jx3-qqbot-public/
 |---|---|
 | 启动 | 双击 `start.cmd` |
 | 停止 | 双击 `stop.cmd`（可选，重启电脑后需要重新启动） |
-| 查看状态 | `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\status.ps1` |
+| 查看状态 | 双击 `status.cmd`（或运行 `deploy\windows-native\status.ps1`） |
+| 开启 / 取消开机自启 | 双击 `enable-autostart.cmd` / `disable-autostart.cmd` |
 | 修改配置 | 编辑 `deploy\windows-native\.env` 后重新 `start.cmd` |
 | 重新配置 Key | 双击 `install.cmd`，脚本会检测到已有配置并询问是否复用 |
 
@@ -44,6 +44,15 @@ jx3-qqbot-public/
 也可以直接在网页里改：打开 AstrBot 管理后台（`http://127.0.0.1:6185`）→
 插件 → **剑网三插件管理** → **配置**，修改 JX3API LV1 / LV2 令牌；LLM API Key 在
 AstrBot 的模型服务配置中修改。插件配置表单与功能开关管理页均在插件管理页中。
+
+### 配置 LuckyLillia Auth Token 与扫码登录
+
+首次安装并启动后，浏览器会自动打开 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）：
+
+1. 前往 <https://auth.luckylillia.com> 免费获取 Auth Token，在 WebUI 中填写（也可写入
+   `deploy/windows-native/.env` 的 `LUCKYLILLIA_AUTH_TOKEN` 后重新运行 `start.cmd` 自动同步）。
+2. 在左侧「NTQQ 账号登录」使用 **QQ 小号** 扫码登录。
+3. 为降低风控风险，脚本默认不自动重登；后续如遇到掉线，在 WebUI 手动扫码恢复即可。
 
 ### 换用其它 LLM
 
@@ -125,15 +134,17 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\get-ticket.ps1
 
 ## 6. 常见问题
 
-### 安装很慢
+### 安装或首次启动很慢
 
-首次要下载 Python、AstrBot 依赖（1~2 GB）、NapCat 与 QQ（约 300~400 MB）。
+首次要下载 Python、AstrBot 依赖（1~2 GB）和 LuckyLilliaBot CLI；LuckyLilliaBot
+首次启动还会自动下载 Node.js 运行时与 NTQQ / OneBot 11 插件，可查看
+`.runtime\luckylillia\luckylillia-run.out.log` 了解进度。
 脚本默认使用清华 PyPI 镜像，下载失败会自动改用官方源。
 
 ### 扫码后机器人不在线
 
-1. 确认 NapCat 窗口 / 进程在运行。
-2. 运行 `status.ps1`，确认 `6185` 和 `6199` 两个端口在监听。
+1. 运行 `status.cmd`（或 `status.ps1`），确认 `6185`（AstrBot 后台）、`6199`（OneBot WS）和 `3080`（LuckyLilliaBot WebUI）三个端口都在监听。
+2. 打开 LuckyLilliaBot WebUI（`http://127.0.0.1:3080`），确认 NTQQ 账号已登录且 OneBot 11 反向 WS 已连接。
 3. 在 AstrBot 后台确认 `aiocqhttp` 平台是启用状态。
 
 ### 查询提示失败
@@ -150,8 +161,8 @@ AI 是否回话由 AstrBot 的唤醒规则决定。如果觉得频繁，可以�
 ### 如何彻底卸载
 
 1. 运行 `stop.cmd`。
-2. 删除项目目录（包含 `.venv`、`.runtime`）。
-3. 如需清理自启任务：`powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\uninstall-autostart.ps1`
+2. 如注册过自启任务，运行 `disable-autostart.cmd`（或 `powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\uninstall-autostart.ps1`）。
+3. 删除项目目录（包含 `.venv`、`.runtime`）。
 
 ## 7. 如何更新剑三插件
 
