@@ -16,8 +16,8 @@
   <a href="#参与贡献">参与贡献</a>
 </p>
 
-> 拉取仓库 → 双击 `install.cmd` → 填写 JX3API Token（LLM API Key 可选） →
-> 在 LuckyLilliaBot WebUI 填写 Auth Token 并用 QQ 小号扫码登录，即可在 QQ 群查询剑网 3 数据。
+> 拉取仓库 → 双击 `install.cmd` → 填写 JX3API Token 与 LuckyLillia Auth Token（LLM API Key 可选） →
+> 用 QQ 小号扫码登录，即可在 QQ 群查询剑网 3 数据。
 
 本项目把 **AstrBot**、剑网 3 查询插件和 **LuckyLilliaBot** 组合成一套可复现的
 Windows 一键部署方案。协议端默认使用 LuckyLilliaBot v9+ 的纯协议模式（`direct`），
@@ -103,14 +103,14 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    | 密钥 | 必填 | 说明 |
    |---|---|---|
    | JX3API Token | 是 | 建议填写 LV2 令牌（可覆盖 LV1/LV2 全部查询）；也可后续在后台补充 LV1 令牌 |
+   | LuckyLillia Auth Token | 是 | 在 [auth.luckylillia.com](https://auth.luckylillia.com) 免费获取；留空会中止安装 |
    | LLM API Key | 否 | 默认 DeepSeek；直接回车表示不启用 AI 聊天 |
 
-4. **配置 Auth Token 并登录 QQ**
+4. **确认 Auth Token 并登录 QQ**
 
    安装完成后，脚本会打开 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）。
-   在页面中填入从 [auth.luckylillia.com](https://auth.luckylillia.com) 获取的 Auth Token
-   （也可提前写入 `.env` 中的 `LUCKYLILLIA_AUTH_TOKEN`），然后在左侧「NTQQ 账号登录」
-   使用 QQ 小号扫码登录。
+   安装时输入的 Auth Token 已写入 `.env` 并同步到插件；如尚未填写，可在页面中补填，
+   然后在左侧「NTQQ 账号登录」使用 QQ 小号扫码登录。
 
    > 为降低风控风险，部署脚本不会自动传递自动登录参数，也不内置自动重登看门狗；
    > 登录与掉线恢复统一在 LuckyLilliaBot WebUI 手动完成。
