@@ -621,7 +621,7 @@ Write-Host ''
 Write-Host '========================================' -ForegroundColor Green
 Write-Host ' 安装完成，接下来只需要做两件事：' -ForegroundColor Green
 Write-Host '========================================' -ForegroundColor Green
-Write-Host '1. 在 LuckyLilliaBot WebUI 填入 Auth Token（从 https://auth.luckylillia.com 获取）并用 QQ 小号扫码登录：'
+Write-Host '1. 在 LuckyLilliaBot WebUI 用 QQ 小号扫码登录（Auth Token 已写入并同步）：'
 Write-Host "   http://${llWebuiHost}:${llWebuiPort}"
 Write-Host '2. 在 QQ 群里发送：绑定区服 梦江南'
 Write-Host ''

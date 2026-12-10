@@ -197,7 +197,7 @@ $pluginsOut = [pscustomobject]@{
 }
 Write-JsonFile -Path $pluginsPath -Value $pluginsOut
 
-# 3) 可选：若 .env 填了 LUCKYLILLIA_AUTH_TOKEN，则同步写入 NTQQ 插件 auth_token.txt
+# 3) 若 .env 填了 LUCKYLILLIA_AUTH_TOKEN，则同步写入 NTQQ 插件 auth_token.txt
 if ($authToken -ne '') {
     $authDir = Join-Path $dataDir 'plugin-data\@luckylillia-dev+plugin-nt-protocol'
     New-Item -ItemType Directory -Force -Path $authDir | Out-Null
