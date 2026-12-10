@@ -5,7 +5,12 @@
 </p>
 
 <p align="center">
-  面向剑网 3 玩家的 QQ 群机器人整合包
+  面向剑网 3 玩家的 Windows QQ 群机器人整合包
+</p>
+
+<p align="center">
+  当前发布：<a href="https://github.com/ShikaC/jx3-qqbot-public/releases/tag/v1.2.0">v1.2.0</a>
+  · AstrBot 4.29.4 · 剑三插件 v3.7.1 · LuckyLilliaBot v9.0.13
 </p>
 
 <p align="center">
@@ -20,8 +25,18 @@
 > 用 QQ 小号扫码登录，即可在 QQ 群查询剑网 3 数据。
 
 本项目把 **AstrBot**、剑网 3 查询插件和 **LuckyLilliaBot** 组合成一套可复现的
-Windows 一键部署方案。协议端默认使用 LuckyLilliaBot v9+ 的纯协议模式（`direct`），
+Windows 一键部署方案。协议端默认使用 LuckyLilliaBot v9.0.13 的纯协议模式（`direct`），
 不依赖也不注入本机日常桌面 QQ 客户端。
+
+### 最新版本
+
+[v1.2.0](https://github.com/ShikaC/jx3-qqbot-public/releases/tag/v1.2.0) 已完成 QQ 协议端迁移：
+
+- NapCat → LuckyLilliaBot v9.0.13（CLI，OneBot 11 反向 WS）
+- 新增配置同步、进程树管理与登录自启；LuckyLillia Auth Token 改为必填
+- 移除 NapCat 安装与看门狗脚本，旧的 `NAPCAT_*` 配置不再使用
+
+升级说明与完整变更见 [Release 页面](https://github.com/ShikaC/jx3-qqbot-public/releases/tag/v1.2.0)。
 
 ## 项目状态
 
@@ -78,8 +93,9 @@ PS：如果你觉得该项目有用，希望能点一个Star~
    git clone https://github.com/ShikaC/jx3-qqbot-public.git
    ```
 
-   不使用 Git 时，可在 GitHub 页面选择 `Code` → `Download ZIP`，解压到路径中
-   不含特殊符号的目录。
+   不使用 Git 时，可从 [最新 Release](https://github.com/ShikaC/jx3-qqbot-public/releases/latest)
+   下载源码包（当前为 `jx3-qqbot-public-v1.2.0.zip`，附 SHA256 校验文件），
+   解压到路径中不含特殊符号的目录。
 
 2. **运行安装脚本**
 
@@ -332,9 +348,9 @@ WebUI 测试需要 Node.js 18+；测试文件位于 `plugins/astrbot_plugin_jx3/
 
 | 组件 | 用途 | 许可证 |
 |---|---|---|
-| [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架 | AGPL-3.0 |
+| [AstrBot](https://github.com/AstrBotDevs/AstrBot) | 机器人框架（`4.29.4`） | AGPL-3.0 |
 | [qsc20001102/astrbot_plugin_jx3](https://github.com/qsc20001102/astrbot_plugin_jx3) | 剑网 3 数据查询插件（`v3.7.1`） | AGPL-3.0 |
-| [LuckyLilliaBot](https://github.com/LuckyLilliaDev/LuckyLilliaBot) | QQ 协议端（OneBot v11），按官方发行包原样运行 | GPL-2.0 |
+| [LuckyLilliaBot](https://github.com/LuckyLilliaDev/LuckyLilliaBot) | QQ 协议端（OneBot v11，`v9.0.13`），按官方发行包原样运行 | GPL-2.0 |
 | [JX3API](https://www.jx3api.com/) | 剑网 3 数据接口 | 服务方条款 |
 | [JX3BOX](https://www.jx3box.com/) | 配装数据接口 | 服务方条款 |
 
