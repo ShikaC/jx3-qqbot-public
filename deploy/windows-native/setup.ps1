@@ -292,9 +292,8 @@ function Resolve-LuckyLilliaRoot {
         if ([string]::IsNullOrWhiteSpace($candidate) -or -not (Test-Path -LiteralPath $candidate)) {
             continue
         }
-        $cliExe = Join-Path $candidate 'LuckyLillia-CLI.exe'
-        $deskExe = Join-Path $candidate 'LuckyLillia.exe'
-        if ((Test-Path -LiteralPath $cliExe) -or (Test-Path -LiteralPath $deskExe)) {
+        # 官方 CLI 包只有 LuckyLillia.cmd（exe 在 bin\ 下且文件名随机），不能只认 .exe。
+        if ((Resolve-LuckyLilliaLauncher -Root $candidate -Mode 'cli') -ne '') {
             return (Resolve-Path -LiteralPath $candidate).Path
         }
     }
@@ -319,7 +318,7 @@ function Install-LuckyLillia {
 
     $resolved = Resolve-LuckyLilliaRoot -ParamRoot $targetRoot -ConfiguredRoot ''
     if (-not $resolved) {
-        throw "解压后未在 $targetRoot 中找到 LuckyLillia.exe 或 LuckyLillia-CLI.exe。"
+        throw "解压后未在 $targetRoot 中找到 LuckyLillia.cmd / LuckyLillia.exe / LuckyLillia-CLI.exe。"
     }
     return $resolved
 }
@@ -519,6 +518,14 @@ if ([string]::IsNullOrWhiteSpace($LlmApiKey)) {
     } else {
         $LlmApiKey = Read-SecretText -Prompt '请粘贴 LLM API Key 后回车（默认 DeepSeek；直接回车表示只启用剑三查询）'
     }
+}
+
+# LuckyLillia Auth Token 必填：没有它 NTQQ 协议插件无法登录 QQ。
+if ([string]::IsNullOrWhiteSpace($llAuthToken)) {
+    $llAuthToken = Read-SecretText -Prompt '请粘贴 LuckyLillia Auth Token（https://auth.luckylillia.com 获取；输入不显示）'
+}
+if ([string]::IsNullOrWhiteSpace($llAuthToken)) {
+    throw 'LuckyLillia Auth Token 不能为空。请到 https://auth.luckylillia.com 获取后重试。'
 }
 
 # --- Python / AstrBot ---

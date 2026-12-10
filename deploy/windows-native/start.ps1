@@ -85,19 +85,17 @@ $already = @(Get-LuckyLilliaProcesses -Root $llRoot)
 if ($already.Count -gt 0) {
     Write-Host 'LuckyLilliaBot is already running.'
 } elseif ($llLauncherMode -eq 'desktop') {
-    $desktopExe = Join-Path $llRoot 'LuckyLillia.exe'
-    if (-not (Test-Path -LiteralPath $desktopExe)) {
-        throw "LuckyLillia Desktop launcher not found: $desktopExe"
+    $desktopExe = Resolve-LuckyLilliaLauncher -Root $llRoot -Mode 'desktop'
+    if ($desktopExe -eq '') {
+        throw "LuckyLillia Desktop launcher not found under: $llRoot"
     }
     Start-Process -FilePath $desktopExe -WorkingDirectory $llRoot
     Write-Host "LuckyLilliaBot Desktop started: $desktopExe"
 } else {
-    $cliExe = Join-Path $llRoot 'LuckyLillia.exe'
-    if (-not (Test-Path -LiteralPath $cliExe)) {
-        $cliExe = Join-Path $llRoot 'LuckyLillia-CLI.exe'
-    }
-    if (-not (Test-Path -LiteralPath $cliExe)) {
-        throw "LuckyLillia CLI launcher not found under: $llRoot"
+    # 官方 CLI 发行包根目录只有 LuckyLillia.cmd，exe 在 bin\ 下且文件名随机。
+    $cliExe = Resolve-LuckyLilliaLauncher -Root $llRoot -Mode 'cli'
+    if ($cliExe -eq '') {
+        throw "LuckyLillia CLI launcher not found under: $llRoot（期望 LuckyLillia.cmd 或 LuckyLillia-CLI.exe）"
     }
 
     # 绝不传 --ntqq-account 自动登录，避免无人工介入时触发腾讯风控。
