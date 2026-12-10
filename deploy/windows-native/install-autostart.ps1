@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [string]$EnvFile,
-    [string]$TaskName = 'JX3QQBot-NapCat',
+    [string]$TaskName = 'JX3QQBot-LuckyLillia',
     [int]$DelaySeconds = 30
 )
 

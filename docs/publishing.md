@@ -30,7 +30,7 @@ git log --all --format='%H %an <%ae>'
 - [ ] 安装时从仓库内 `plugins/astrbot_plugin_jx3/` 复制 v3.7.1 快照（含 `data/kungfu.json` 与 `.astrbot-plugin/`），不联网下载旧提交
 - [ ] 功能开关默认全部开启，逐条关闭后对应指令不再注册
 - [ ] 重新运行安装或配置脚本后，本地 SQLite 中的功能开关、区服绑定等数据仍然保留，且 LV1/LV2 令牌配置写入正确
-- [ ] 安装脚本会校验 NapCat v4.18.42 的 SHA-256，并校验 Python 安装器的数字签名
+- [ ] 安装脚本会校验 LuckyLilliaBot v9.0.13 的 SHA-256，并校验 Python 安装器的数字签名
 
 ## 4. 发布
 

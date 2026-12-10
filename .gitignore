@@ -2,9 +2,10 @@
 .env
 deploy/windows-native/.env
 deploy/windows-native/.astrbot.pid
+deploy/windows-native/.luckylillia.pid
 deploy/windows-native/.tunnel.pid
 
-# AstrBot 实例、虚拟环境、NapCat 运行时
+# AstrBot 实例、虚拟环境、LuckyLilliaBot 运行时
 .runtime/
 .venv/
 .local-test/

@@ -7,7 +7,7 @@ echo ============================================
 echo   JX3 QQ Bot - One-click installer
 echo ============================================
 echo.
-echo This will install Python / AstrBot / NapCat.
+echo This will install Python / AstrBot / LuckyLilliaBot.
 echo The first run downloads 1-2 GB, please keep the network on.
 echo.
 pause
