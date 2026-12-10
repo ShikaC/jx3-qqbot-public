@@ -49,8 +49,9 @@ AstrBot 的模型服务配置中修改。插件配置表单与功能开关管理
 
 首次安装并启动后，浏览器会自动打开 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）：
 
-1. 前往 <https://auth.luckylillia.com> 免费获取 Auth Token，在 WebUI 中填写（也可写入
-   `deploy/windows-native/.env` 的 `LUCKYLILLIA_AUTH_TOKEN` 后重新运行 `start.cmd` 自动同步）。
+1. 前往 <https://auth.luckylillia.com> 免费获取 Auth Token。安装脚本会提示输入并写入
+   `deploy/windows-native/.env` 的 `LUCKYLILLIA_AUTH_TOKEN`；之后运行 `start.cmd` 会自动同步到插件，
+   也可直接在 WebUI 中填写。
 2. 在左侧「NTQQ 账号登录」使用 **QQ 小号** 扫码登录。
 3. 为降低风控风险，脚本默认不自动重登；后续如遇到掉线，在 WebUI 手动扫码恢复即可。
 

@@ -38,7 +38,7 @@
 >
 > - `start.ps1` **不会**向 LuckyLilliaBot 传递 `--ntqq-account` 自动登录参数，避免无人工介入时高频重试触发 QQ 风控。
 > - 不支持、也不要注册定时或循环的自动看门狗；登录与掉线恢复统一在 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）或桌面端手动完成。
-> - `LUCKYLILLIA_AUTH_TOKEN`：从 <https://auth.luckylillia.com> 获取，可填在 `.env` 里由 `setup-luckylillia.ps1` 自动同步到 `bin\llbot\data\plugin-data\@luckylillia-dev+plugin-nt-protocol\auth_token.txt`，也可直接在 WebUI 填写。
+> - `LUCKYLILLIA_AUTH_TOKEN`：**必填**，从 <https://auth.luckylillia.com> 获取。安装时会在终端提示输入；也可填在 `.env` 里由 `setup-luckylillia.ps1` 自动同步到 `bin\llbot\data\plugin-data\@luckylillia-dev+plugin-nt-protocol\auth_token.txt`，或直接在 WebUI 填写。
 
 ## 常用命令
 
@@ -78,7 +78,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows-native\uninstall-autos
 | `LUCKYLILLIA_NTQQ_PROTOCOL` | 纯协议模拟平台：`linux`（默认）/ `windows` / `macos` / `watch` |
 | `LUCKYLILLIA_SIGN_CDN` | 可选：签名服务线路（`cf` / `china`），留空使用插件默认 |
 | `LUCKYLILLIA_QQ_PATH` | 可选：仅 `native` 模式生效，独立 `QQ.exe` 路径（勿填日常大号 QQ） |
-| `LUCKYLILLIA_AUTH_TOKEN` | 可选：NTQQ 协议插件所需的 Auth Token，也可直接在 WebUI 填写 |
+| `LUCKYLILLIA_AUTH_TOKEN` | **必填**：NTQQ 协议插件所需的 Auth Token，也可直接在 WebUI 填写 |
 | `ONEBOT_WS_URL` | LuckyLilliaBot 连接本机 AstrBot 的反向 WS 地址（默认 `ws://127.0.0.1:6199/ws`） |
 | `ONEBOT_WS_TOKEN` | LuckyLilliaBot 与 AstrBot 之间的连接令牌 |
 | `ONEBOT_WS_PORT` | AstrBot 反向 WS 端口（默认 `6199`） |

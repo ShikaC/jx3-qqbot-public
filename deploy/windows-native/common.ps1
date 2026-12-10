@@ -89,20 +89,69 @@ function Get-LuckyLilliaProcesses {
         return @()
     }
     $rootPrefix = Get-DirectoryPrefix -Path $Root
-    $runtimeNames = @('LuckyLillia.exe', 'LuckyLillia-CLI.exe', 'node.exe', 'llbot.exe')
+    # 官方 CLI 发行包根目录只有 LuckyLillia.cmd，真正的进程是 cmd.exe、bin\<随机名>.exe 与 bin\llbot\node.exe；
+    # 旧版 CLI / 桌面包则是 LuckyLillia.exe 或 LuckyLillia-CLI.exe。
+    $runtimeNames = @(
+        'LuckyLillia.exe',
+        'LuckyLillia-CLI.exe',
+        'node.exe',
+        'llbot.exe'
+    )
     $matched = New-Object System.Collections.Generic.List[object]
     foreach ($proc in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)) {
         if ($null -eq $proc -or [int]$proc.ProcessId -eq $PID) { continue }
         $exeMatch = $proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)
-        $cmdMatch = (-not $exeMatch) -and
-            ($proc.Name -in $runtimeNames) -and
+        # cmd.exe 启动 .cmd 时 ExecutablePath 在 System32 下，只能靠命令行里的脚本路径识别；
+        # 要求同时出现 LuckyLillia，避免误杀恰好在该目录下执行其它命令的窗口。
+        $cmdScriptMatch = $proc.Name -eq 'cmd.exe' -and
             $proc.CommandLine -and
-            ($proc.CommandLine.IndexOf($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
-        if ($exeMatch -or $cmdMatch) {
+            ($proc.CommandLine.IndexOf($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -and
+            ($proc.CommandLine.IndexOf('LuckyLillia', [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+        $cmdMatch = (-not $exeMatch) -and
+            $proc.CommandLine -and
+            ($proc.CommandLine.IndexOf($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -and
+            ($proc.Name -in $runtimeNames)
+        if ($exeMatch -or $cmdScriptMatch -or $cmdMatch) {
             $matched.Add($proc)
         }
     }
     return @($matched.ToArray())
+}
+
+function Resolve-LuckyLilliaLauncher {
+    # 返回可执行的启动器路径；找不到时返回空字符串。
+    # 官方 CLI 包：根目录 LuckyLillia.cmd，真正的 exe 在 bin\ 下且文件名随机（CI 生成）。
+    # 桌面包 / 旧版 CLI：根目录 LuckyLillia.exe 或 LuckyLillia-CLI.exe。
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [ValidateSet('cli', 'desktop')][string]$Mode = 'cli'
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Root) -or -not (Test-Path -LiteralPath $Root)) {
+        return ''
+    }
+
+    $desktopExe = Join-Path $Root 'LuckyLillia.exe'
+    $legacyCliExe = Join-Path $Root 'LuckyLillia-CLI.exe'
+    $cliCmd = Join-Path $Root 'LuckyLillia.cmd'
+
+    if ($Mode -eq 'desktop') {
+        if (Test-Path -LiteralPath $desktopExe -PathType Leaf) { return $desktopExe }
+        return ''
+    }
+
+    # CLI 优先用官方 .cmd：它负责定位 bin\ 下随机命名的 exe，并保留参数透传语义。
+    if (Test-Path -LiteralPath $cliCmd -PathType Leaf) { return $cliCmd }
+    if (Test-Path -LiteralPath $legacyCliExe -PathType Leaf) { return $legacyCliExe }
+    if (Test-Path -LiteralPath $desktopExe -PathType Leaf) { return $desktopExe }
+
+    $binDir = Join-Path $Root 'bin'
+    if (Test-Path -LiteralPath $binDir -PathType Container) {
+        $candidate = Get-ChildItem -LiteralPath $binDir -Filter '*.exe' -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($candidate) { return $candidate.FullName }
+    }
+    return ''
 }
 
 function Test-LocalPort {
