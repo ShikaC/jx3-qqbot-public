@@ -102,11 +102,11 @@ function Get-LuckyLilliaProcesses {
         if ($null -eq $proc -or [int]$proc.ProcessId -eq $PID) { continue }
         $exeMatch = $proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)
         # cmd.exe 启动 .cmd 时 ExecutablePath 在 System32 下，只能靠命令行里的脚本路径识别；
-        # 要求同时出现 LuckyLillia，避免误杀恰好在该目录下执行其它命令的窗口。
+        # 必须同时出现根目录与 LuckyLillia.cmd，避免误杀恰好在该目录下执行其它命令的窗口。
         $cmdScriptMatch = $proc.Name -eq 'cmd.exe' -and
             $proc.CommandLine -and
             ($proc.CommandLine.IndexOf($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -and
-            ($proc.CommandLine.IndexOf('LuckyLillia', [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+            ($proc.CommandLine.IndexOf('LuckyLillia.cmd', [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
         $cmdMatch = (-not $exeMatch) -and
             $proc.CommandLine -and
             ($proc.CommandLine.IndexOf($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -and

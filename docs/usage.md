@@ -51,7 +51,7 @@ AstrBot 的模型服务配置中修改。插件配置表单与功能开关管理
 
 1. 前往 <https://auth.luckylillia.com> 免费获取 Auth Token。安装脚本会提示输入并写入
    `deploy/windows-native/.env` 的 `LUCKYLILLIA_AUTH_TOKEN`（留空会中止安装）；
-   之后运行 `start.cmd` 会自动同步到插件，也可在 WebUI 中修改。
+   之后每次运行 `start.cmd` 都会用 `.env` 的值同步覆盖插件侧 Token，所以更换 Token 请改 `.env`。
 2. 在左侧「NTQQ 账号登录」使用 **QQ 小号** 扫码登录。
 3. 为降低风控风险，脚本默认不自动重登；后续如遇到掉线，在 WebUI 手动扫码恢复即可。
 
