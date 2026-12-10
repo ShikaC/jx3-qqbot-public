@@ -7,9 +7,9 @@
 
 | 组件 | 来源 | 许可证 | 本项目如何处理 |
 |---|---|---|---|
-| AstrBot | <https://github.com/AstrBotDevs/AstrBot> | AGPL-3.0 | 只安装官方 PyPI 包，不修改源码 |
+| AstrBot | <https://github.com/AstrBotDevs/AstrBot> | AGPL-3.0 | 只安装官方 PyPI 包（当前 `4.29.4`），不修改源码 |
 | astrbot_plugin_jx3 | <https://github.com/qsc20001102/astrbot_plugin_jx3> | AGPL-3.0 | 使用上游 `v3.7.1@da48579` 仓库快照；保留原作者、上游链接、`LICENSE` 与版权声明 |
-| LuckyLilliaBot | <https://github.com/LuckyLilliaDev/LuckyLilliaBot> | GPL-2.0 | **不修改**，仅按官方发行包原样独立运行 |
+| LuckyLilliaBot | <https://github.com/LuckyLilliaDev/LuckyLilliaBot> | GPL-2.0 | **不修改**，仅按官方发行包（当前 `v9.0.13`）原样独立运行 |
 | JX3API | <https://www.jx3api.com/> | 按其官网条款 | 只调用接口，不复制数据 |
 | JX3BOX | <https://www.jx3box.com/> | 按其官网条款 | 只调用接口 |
 | DeepSeek API | <https://platform.deepseek.com/> | 按其官网条款 | 只调用接口 |

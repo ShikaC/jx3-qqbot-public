@@ -3,7 +3,7 @@
 这个目录用于「QQ 协议端（LuckyLilliaBot）和 AstrBot 都跑在同一台 Windows 主机」的部署。
 没有云主机、没有 SSH 隧道：LuckyLilliaBot 和 AstrBot 通过本机回环 `127.0.0.1:6199` 连接。
 
-> 协议端默认使用 **LuckyLilliaBot v9+** 的纯协议模式（`direct`），无需注入本机日常桌面 QQ 客户端。
+> 协议端默认使用 **LuckyLilliaBot v9.0.13** 的纯协议模式（`direct`），无需注入本机日常桌面 QQ 客户端。
 
 ## 一键安装
 

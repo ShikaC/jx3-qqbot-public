@@ -47,8 +47,8 @@ PR 的 `test` 检查通过并合并后，再同步主分支并打 tag：
 ```powershell
 git switch main
 git pull --ff-only origin main
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 当前已启用：
