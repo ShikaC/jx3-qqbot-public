@@ -109,8 +109,9 @@ PS：如果你觉得该项目有用，希望能点一个Star~
 4. **确认 Auth Token 并登录 QQ**
 
    安装完成后，脚本会打开 LuckyLilliaBot WebUI（默认 `http://127.0.0.1:3080`）。
-   安装时输入的 Auth Token 已写入 `.env` 并同步到插件；如尚未填写，可在页面中补填，
-   然后在左侧「NTQQ 账号登录」使用 QQ 小号扫码登录。
+   安装时输入的 Auth Token 已写入 `.env` 并同步到插件，确认无误后即可在左侧
+   「NTQQ 账号登录」使用 QQ 小号扫码登录。如需更换 Token，请同时修改 `.env` 中的
+   `LUCKYLILLIA_AUTH_TOKEN`：`start.cmd` 每次启动都会用它覆盖插件侧的 Token。
 
    > 为降低风控风险，部署脚本不会自动传递自动登录参数，也不内置自动重登看门狗；
    > 登录与掉线恢复统一在 LuckyLilliaBot WebUI 手动完成。

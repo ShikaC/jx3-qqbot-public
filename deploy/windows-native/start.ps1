@@ -22,6 +22,12 @@ if ($onebotToken -eq '') {
     throw 'ONEBOT_WS_TOKEN must not be empty.'
 }
 
+# Auth Token 必填：旧 .env 或手改配置缺这一项时，直接给出明确错误，避免协议插件登录时才失败。
+$llAuthToken = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_AUTH_TOKEN' -Default ''
+if ($llAuthToken -eq '') {
+    throw "LUCKYLILLIA_AUTH_TOKEN 不能为空。请在 $EnvFile 中填写（从 https://auth.luckylillia.com 获取），或重新运行 setup.ps1。"
+}
+
 # 1) LuckyLilliaBot 侧配置对齐（OneBot 11 反向 WS + WebUI 端口 + Auth Token）
 & (Join-Path $PSScriptRoot 'setup-luckylillia.ps1') -EnvFile $EnvFile
 
@@ -78,7 +84,6 @@ $llNtqqMode = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_MODE' -Defa
 $llNtqqProtocol = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_NTQQ_PROTOCOL' -Default 'linux'
 $llSignCdn = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_SIGN_CDN' -Default ''
 $llQqPath = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_QQ_PATH' -Default ''
-$llAuthToken = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_AUTH_TOKEN' -Default ''
 
 $already = @(Get-LuckyLilliaProcesses -Root $llRoot)
 
