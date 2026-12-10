@@ -123,10 +123,14 @@ function Invoke-Download {
         try {
             Write-Host "下载：$url"
             Invoke-WebRequest -Uri $url -OutFile $OutFile -UseBasicParsing -TimeoutSec 180
-            if ((Get-Item -LiteralPath $OutFile).Length -le 0) { throw '下载内容为空。' }
+            if ((Get-Item -LiteralPath $OutFile).Length -le 0) {
+                Remove-Item -LiteralPath $OutFile -Force -ErrorAction SilentlyContinue
+                throw '下载内容为空。'
+            }
             if ($Sha256) {
                 $actual = (Get-FileHash -LiteralPath $OutFile -Algorithm SHA256).Hash
                 if ($actual -ne $Sha256) {
+                    Remove-Item -LiteralPath $OutFile -Force -ErrorAction SilentlyContinue
                     Write-Warning "SHA256 校验失败：$url（期望 $Sha256，实际 $actual）"
                     continue
                 }
@@ -134,6 +138,7 @@ function Invoke-Download {
             }
             return
         } catch {
+            Remove-Item -LiteralPath $OutFile -Force -ErrorAction SilentlyContinue
             Write-Warning "下载失败：$($_.Exception.Message)"
         }
     }
@@ -312,7 +317,11 @@ function Install-LuckyLillia {
     ) -OutFile $cliZip -Sha256 $llSha256
     Expand-Archive -LiteralPath $cliZip -DestinationPath $targetRoot -Force
 
-    return (Resolve-Path -LiteralPath $targetRoot).Path
+    $resolved = Resolve-LuckyLilliaRoot -ParamRoot $targetRoot -ConfiguredRoot ''
+    if (-not $resolved) {
+        throw "解压后未在 $targetRoot 中找到 LuckyLillia.exe 或 LuckyLillia-CLI.exe。"
+    }
+    return $resolved
 }
 
 function Write-SetupEnv {

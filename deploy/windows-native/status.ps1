@@ -21,8 +21,10 @@ $llWebuiPort = [int](Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_WEBUI_POR
 Write-Host '=== AstrBot（本机） ==='
 $pidFile = Join-Path $PSScriptRoot '.astrbot.pid'
 if (Test-Path -LiteralPath $pidFile) {
-    $astrbotPid = [int](Get-Content -LiteralPath $pidFile -Raw)
-    if (Get-Process -Id $astrbotPid -ErrorAction SilentlyContinue) {
+    $astrbotPid = Read-PidFile -Path $pidFile
+    if ($null -eq $astrbotPid) {
+        Write-Host 'pid file: invalid'
+    } elseif (Get-Process -Id $astrbotPid -ErrorAction SilentlyContinue) {
         Write-Host "pid file: PID $astrbotPid (running)"
     } else {
         Write-Host "pid file: PID $astrbotPid (not running)"
@@ -51,11 +53,7 @@ Write-Host "root: $llRoot"
 if (-not (Test-Path -LiteralPath $llRoot)) {
     Write-Host "LUCKYLILLIA_ROOT invalid: $llRoot"
 } else {
-    $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-        Where-Object {
-            ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($llRoot, [System.StringComparison]::OrdinalIgnoreCase)) -or
-            ($_.CommandLine -and $_.CommandLine.IndexOf($llRoot, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
-        })
+    $procs = @(Get-LuckyLilliaProcesses -Root $llRoot)
     if ($procs.Count -gt 0) {
         $procs | Select-Object Name, ProcessId | Format-Table -AutoSize | Out-String | Write-Host
     } else {
@@ -63,7 +61,9 @@ if (-not (Test-Path -LiteralPath $llRoot)) {
     }
     $llListeners = @(Get-ListeningProcess -Port $llWebuiPort)
     if ($llListeners.Count -gt 0) {
-        Write-Host "WebUI: http://${llWebuiHost}:${llWebuiPort} (listening)"
+        foreach ($listener in $llListeners) {
+            Write-Host "WebUI: http://${llWebuiHost}:${llWebuiPort} (listening on $($listener.Address), PID $($listener.ProcessId), $($listener.ProcessName))"
+        }
     } else {
         Write-Host "WebUI ${llWebuiPort}: NOT listening"
     }

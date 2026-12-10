@@ -128,9 +128,13 @@ if ($null -eq $ntEntry) {
         $ntEntry.config | Add-Member -NotePropertyName 'protocol' -NotePropertyValue $ntqqProtocol -Force
         if ($ntqqSignCdn -ne '') {
             $ntEntry.config | Add-Member -NotePropertyName 'signCDN' -NotePropertyValue $ntqqSignCdn -Force
+        } elseif ($null -ne $ntEntry.config.PSObject.Properties['signCDN']) {
+            $ntEntry.config.PSObject.Properties.Remove('signCDN')
         }
         if ($ntqqMode -eq 'native' -and $ntqqQqPath -ne '') {
             $ntEntry.config | Add-Member -NotePropertyName 'nativeQQ' -NotePropertyValue ([pscustomobject]@{ qqPath = $ntqqQqPath }) -Force
+        } elseif ($null -ne $ntEntry.config.PSObject.Properties['nativeQQ']) {
+            $ntEntry.config.PSObject.Properties.Remove('nativeQQ')
         }
     }
 }
@@ -178,9 +182,13 @@ if ($null -eq $obEntry) {
     if (-not $replaced) {
         $connectList.Add($wsReverseConn)
     }
-    $obEntry | Add-Member -NotePropertyName 'config' -NotePropertyValue ([pscustomobject]@{
-        connect = @($connectList.ToArray())
-    }) -Force
+    if ($null -eq $obEntry.PSObject.Properties['config'] -or $null -eq $obEntry.config) {
+        $obEntry | Add-Member -NotePropertyName 'config' -NotePropertyValue ([pscustomobject]@{
+            connect = @($connectList.ToArray())
+        }) -Force
+    } else {
+        $obEntry.config | Add-Member -NotePropertyName 'connect' -NotePropertyValue @($connectList.ToArray()) -Force
+    }
 }
 
 $pluginsOut = [pscustomobject]@{
