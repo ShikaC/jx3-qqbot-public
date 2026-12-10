@@ -80,11 +80,7 @@ $llSignCdn = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_SIGN_CDN' -Defaul
 $llQqPath = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_QQ_PATH' -Default ''
 $llAuthToken = Get-ConfigValue -Config $config -Key 'LUCKYLILLIA_AUTH_TOKEN' -Default ''
 
-$already = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-    Where-Object {
-        ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($llRoot, [System.StringComparison]::OrdinalIgnoreCase)) -or
-        ($_.CommandLine -and $_.CommandLine.IndexOf($llRoot, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
-    })
+$already = @(Get-LuckyLilliaProcesses -Root $llRoot)
 
 if ($already.Count -gt 0) {
     Write-Host 'LuckyLilliaBot is already running.'
@@ -123,6 +119,15 @@ if ($already.Count -gt 0) {
     $llArgs.Add("--onebot-ws-reverse-url=$onebotUrl")
     $llArgs.Add("--onebot-ws-reverse-token=$onebotToken")
 
+    # Windows PowerShell 5.1 的 Start-Process 不会自动给含空格的参数加双引号
+    $formattedArgs = @($llArgs | ForEach-Object {
+        if ($_ -match '[\s"]') {
+            '"' + ($_ -replace '"', '\"') + '"'
+        } else {
+            $_
+        }
+    })
+
     $llOutLog = Join-Path $llRoot 'luckylillia-run.out.log'
     $llErrLog = Join-Path $llRoot 'luckylillia-run.err.log'
     $savedAuth = [System.Environment]::GetEnvironmentVariable('AUTH_TOKEN', 'Process')
@@ -131,7 +136,7 @@ if ($already.Count -gt 0) {
             [System.Environment]::SetEnvironmentVariable('AUTH_TOKEN', $llAuthToken, 'Process')
         }
         $llProc = Start-Process -FilePath $cliExe `
-            -ArgumentList @($llArgs.ToArray()) `
+            -ArgumentList $formattedArgs `
             -WorkingDirectory $llRoot `
             -WindowStyle Hidden `
             -RedirectStandardOutput $llOutLog `
